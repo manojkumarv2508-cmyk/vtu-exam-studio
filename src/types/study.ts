@@ -46,6 +46,14 @@ export interface QuestionFullAnswer {
   applicationsAndLimits: string[];
 }
 
+export interface TextbookSource {
+  pdfName: string;
+  pdfPage: string;
+  sectionLabel: string;
+  figureLabel?: string;
+  screenshotPath?: string;
+}
+
 export interface QuestionItem {
   id: string;
   module: number;
@@ -59,6 +67,7 @@ export interface QuestionItem {
   priority: PriorityTier;
   whyImportant: string;
   diagramId?: DiagramId;
+  textbookSource?: TextbookSource;
   crashBullets: string[];
   crashFormula?: string;
   fullAnswer: QuestionFullAnswer;

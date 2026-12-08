@@ -5,10 +5,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookOpen,
   ChevronLeft,
   ChevronRight,
+  Maximize2,
   Search,
   Star,
+  X,
 } from "lucide-react";
 import {
   ModuleInfo,
@@ -26,6 +29,9 @@ interface Props {
   onUpdateProgress: (questionId: string, patch: Partial<QuestionProgress>) => void;
   focusedQuestionId: string | null;
   onClearFocusedQuestion: () => void;
+  returnToSprint?: boolean;
+  onBackToSprint?: () => void;
+  onBrowseQuestionDirect?: () => void;
 }
 
 const STATUS_LABELS: Record<StudyStatus, string> = {
@@ -44,6 +50,9 @@ export function QuestionBankView({
   onUpdateProgress,
   focusedQuestionId,
   onClearFocusedQuestion,
+  returnToSprint = false,
+  onBackToSprint,
+  onBrowseQuestionDirect,
 }: Props) {
   const [moduleFilter, setModuleFilter] = useState<number | "all">("all");
   const [priorityFilter, setPriorityFilter] = useState<PriorityTier | "all">("all");
@@ -51,6 +60,7 @@ export function QuestionBankView({
   const [search, setSearch] = useState("");
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(focusedQuestionId);
   const [readerTab, setReaderTab] = useState<"crash" | "full" | "notes">("crash");
+  const [zoomedSrc, setZoomedSrc] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     return questions.filter((q) => {
@@ -89,19 +99,34 @@ export function QuestionBankView({
       nextRevisionAt: null,
     };
 
+    const tb = activeQuestion.textbookSource;
+
     return (
-      <div className="max-w-3xl mx-auto space-y-8 py-2">
+      <div className="w-full space-y-8 py-2">
         {/* Top Reader Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
-          <button
-            onClick={() => {
-              setActiveQuestionId(null);
-              onClearFocusedQuestion();
-            }}
-            className="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> All {questions.length} Questions
-          </button>
+          {returnToSprint && onBackToSprint ? (
+            <button
+              onClick={() => {
+                setActiveQuestionId(null);
+                onClearFocusedQuestion();
+                onBackToSprint();
+              }}
+              className="cursor-pointer inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-950 dark:text-white hover:opacity-80 transition"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Back to Sprint Questions
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                setActiveQuestionId(null);
+                onClearFocusedQuestion();
+              }}
+              className="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> All {questions.length} Questions
+            </button>
+          )}
 
           <div className="flex items-center gap-3">
             <select
@@ -162,8 +187,15 @@ export function QuestionBankView({
 
         {/* Question Header */}
         <div className="space-y-3">
-          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
-            MODULE {activeQuestion.module} · {activeQuestion.crossPaperCount}/{activeQuestion.totalPapersInDataset} PAPERS · {activeQuestion.marksRange} MARKS
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              MODULE {activeQuestion.module} · {activeQuestion.crossPaperCount}/{activeQuestion.totalPapersInDataset} PAPERS · {activeQuestion.marksRange} MARKS
+            </span>
+            {tb && (
+              <span className="text-neutral-950 dark:text-white font-semibold">
+                · PDF PAGE {tb.pdfPage}
+              </span>
+            )}
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-snug">
             {activeQuestion.question}
@@ -174,6 +206,21 @@ export function QuestionBankView({
               ({activeQuestion.appearances.map((a) => `${a.exam} ${a.questionNumbers.join(",")}`).join(" · ")})
             </span>
           </p>
+
+          {tb && (
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <BookOpen className="w-4 h-4 text-neutral-500 shrink-0" />
+                <span className="font-mono font-semibold text-neutral-950 dark:text-neutral-100 truncate">
+                  {tb.pdfName}
+                </span>
+                <span className="text-neutral-500 hidden sm:inline">· {tb.sectionLabel}</span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded bg-neutral-950 text-white dark:bg-white dark:text-black font-mono text-[11px] font-bold shrink-0">
+                Page {tb.pdfPage}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Clean 3-Mode Answer Switcher */}
@@ -218,6 +265,35 @@ export function QuestionBankView({
               ))}
             </ul>
 
+            {tb?.screenshotPath && (
+              <div className="space-y-2.5 pt-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+                    TEXTBOOK PDF DIAGRAM · PAGE {tb.pdfPage}
+                  </div>
+                  {tb.figureLabel && (
+                    <div className="text-xs font-mono text-neutral-500">{tb.figureLabel}</div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setZoomedSrc(tb.screenshotPath || null)}
+                  className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
+                  title="Click to enlarge diagram"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={tb.screenshotPath}
+                    alt={`${activeQuestion.topic} diagram from ${tb.pdfName} page ${tb.pdfPage}`}
+                    className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
+                  />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
+                    <Maximize2 className="w-3 h-3" /> Enlarge
+                  </span>
+                </button>
+              </div>
+            )}
+
             {activeQuestion.diagramId && (
               <div className="space-y-2 pt-2">
                 <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
@@ -237,6 +313,35 @@ export function QuestionBankView({
               </div>
               <p>{activeQuestion.fullAnswer.definition}</p>
             </div>
+
+            {tb?.screenshotPath && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                    TEXTBOOK PDF DIAGRAM · PAGE {tb.pdfPage}
+                  </div>
+                  {tb.figureLabel && (
+                    <div className="text-xs font-mono text-neutral-500">{tb.figureLabel}</div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setZoomedSrc(tb.screenshotPath || null)}
+                  className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
+                  title="Click to enlarge diagram"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={tb.screenshotPath}
+                    alt={`${activeQuestion.topic} diagram from ${tb.pdfName} page ${tb.pdfPage}`}
+                    className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
+                  />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
+                    <Maximize2 className="w-3 h-3" /> Enlarge
+                  </span>
+                </button>
+              </div>
+            )}
 
             {activeQuestion.diagramId && (
               <div className="space-y-2">
@@ -355,13 +460,40 @@ export function QuestionBankView({
             {nextQ ? nextQ.topic.slice(0, 32) : "End"} <ChevronRight className="w-4 h-4" />
           </button>
         </div>
+
+        {zoomedSrc && (
+          <div
+            onClick={() => setZoomedSrc(null)}
+            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-5xl w-full bg-white rounded-xl p-3 sm:p-4 max-h-[90vh] overflow-auto"
+            >
+              <button
+                type="button"
+                onClick={() => setZoomedSrc(null)}
+                className="cursor-pointer sticky top-2 float-right p-1.5 rounded-lg bg-neutral-950 text-white hover:opacity-80"
+                aria-label="Close enlarged diagram"
+              >
+                <X className="w-4 h-4" />
+              </button>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={zoomedSrc}
+                alt={`${activeQuestion.topic} enlarged textbook diagram`}
+                className="w-full h-auto object-contain"
+              />
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
   // CLEAN QUESTION INDEX LIST
   return (
-    <div className="max-w-4xl mx-auto space-y-6 py-2">
+    <div className="w-full space-y-6 py-2">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
@@ -442,7 +574,10 @@ export function QuestionBankView({
           return (
             <button
               key={q.id}
-              onClick={() => setActiveQuestionId(q.id)}
+              onClick={() => {
+                onBrowseQuestionDirect?.();
+                setActiveQuestionId(q.id);
+              }}
               className="cursor-pointer w-full py-5 flex items-center justify-between gap-4 text-left group hover:opacity-80 transition"
             >
               <div className="flex items-start gap-4 min-w-0">
@@ -459,6 +594,7 @@ export function QuestionBankView({
                 <div className="min-w-0 space-y-1">
                   <div className="text-xs font-mono text-neutral-500">
                     Module {q.module} · {q.marksRange}M
+                    {q.textbookSource ? ` · PDF p. ${q.textbookSource.pdfPage}` : ""}
                     {prog?.status && prog.status !== "not-started" ? ` · ${STATUS_LABELS[prog.status]}` : ""}
                   </div>
                   <div className="font-semibold text-base text-neutral-950 dark:text-neutral-50 leading-snug">

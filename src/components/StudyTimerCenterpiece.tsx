@@ -84,7 +84,7 @@ export function StudyTimerCenterpiece({
   ).length;
 
   return (
-    <div className="max-w-3xl mx-auto space-y-12 py-4">
+    <div className="w-full space-y-12 py-4">
       <section className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
@@ -270,19 +270,21 @@ export function StudyTimerCenterpiece({
                 key={item.id}
                 className="py-3.5 flex items-center justify-between gap-4"
               >
-                <button
-                  onClick={() => onToggleChecklist(activePlanId, item.id)}
-                  className="cursor-pointer flex items-center gap-3.5 text-left flex-1 min-w-0"
-                >
-                  <span
-                    className={`w-5 h-5 rounded border flex items-center justify-center shrink-0 transition ${
+                <div className="flex items-center gap-3.5 text-left flex-1 min-w-0">
+                  <button
+                    type="button"
+                    role="checkbox"
+                    aria-checked={done}
+                    aria-label={`Tick ${item.label}`}
+                    onClick={() => onToggleChecklist(activePlanId, item.id)}
+                    className={`cursor-pointer w-5 h-5 rounded border flex items-center justify-center shrink-0 transition ${
                       done
                         ? "bg-neutral-950 border-neutral-950 text-white dark:bg-white dark:border-white dark:text-black"
-                        : "border-neutral-300 dark:border-neutral-700"
+                        : "border-neutral-300 dark:border-neutral-700 hover:border-neutral-500"
                     }`}
                   >
                     {done && <Check className="w-3.5 h-3.5" />}
-                  </span>
+                  </button>
                   <span
                     className={`text-sm truncate ${
                       done ? "line-through text-neutral-400 dark:text-neutral-600" : "text-neutral-900 dark:text-neutral-100"
@@ -290,10 +292,11 @@ export function StudyTimerCenterpiece({
                   >
                     {item.label}
                   </span>
-                </button>
+                </div>
 
                 {item.linkedQuestionId && (
                   <button
+                    type="button"
                     onClick={() => onJumpToQuestion(item.linkedQuestionId!)}
                     className="cursor-pointer shrink-0 text-xs font-mono text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
                   >

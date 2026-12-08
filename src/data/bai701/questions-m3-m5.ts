@@ -3,6 +3,13 @@ import { QuestionItem } from "@/types/study";
 export const M3_M5_QUESTIONS: QuestionItem[] = [
   {
     id: "M3-LENET5",
+    textbookSource: {
+      pdfName: "BAI701-module-4-textbook (1).pdf",
+      pdfPage: "1–2",
+      sectionLabel: "Section 3.1 · CNN Architecture (LeNet-style network)",
+      figureLabel: "Fig. 3.1 CNN architecture (Page 2)",
+      screenshotPath: "/textbook-pages/m3-p2-lenet.png",
+    },
     module: 3,
     topic: "LeNet-5 Architecture & 32×32 Feature Map Transformations",
     question: "Illustrate the architecture and feature-map transformations of LeNet-5 for a 32 × 32 input image (5×5 filters, stride=1) and compare LeNet-5 with AlexNet.",
@@ -55,6 +62,13 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
   },
   {
     id: "M3-ALEXNET",
+    textbookSource: {
+      pdfName: "BAI701-module-3-textbook (2).pdf",
+      pdfPage: "2–5 (also cited M4 Page 16)",
+      sectionLabel: "Section 2.3 · Evolution of CNN Models (ILSVRC 2012 AlexNet breakthrough)",
+      figureLabel: "Fig. 2.3 ILSVRC top-5 error drop starting with AlexNet 2012 (Page 5)",
+      screenshotPath: "/textbook-pages/m2-p5-ilsvrc.png",
+    },
     module: 3,
     topic: "AlexNet Architecture & Key Innovations",
     question: "Explain the working of AlexNet, highlighting its key layers and features, with a suitable architectural diagram.",
@@ -91,6 +105,13 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
   },
   {
     id: "M3-CNN-TRAIN-BACKPROP",
+    textbookSource: {
+      pdfName: "BAI701-module-4-textbook (1).pdf",
+      pdfPage: "3–10, 15",
+      sectionLabel: "Sections 3.2–3.3 · Training CNNs, Loss & Backpropagation",
+      figureLabel: "Fig. 3.2 Derivative of sigmoid function in gradient backprop (Page 15)",
+      screenshotPath: "/textbook-pages/m3-p15-sigmoid-deriv.png",
+    },
     module: 3,
     topic: "Training a CNN & Backpropagation Gradients",
     question: "Outline the process of training a CNN and describe the working of Backpropagation with gradient expressions.",
@@ -129,6 +150,11 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
   },
   {
     id: "M3-GD-OPTIMIZERS",
+    textbookSource: {
+      pdfName: "BAI701-module-4-textbook (1).pdf",
+      pdfPage: "12–14",
+      sectionLabel: "Section 3.4 · Gradient Descent-Based Optimization Techniques (Equations only — no diagram in PDF)",
+    },
     module: 3,
     topic: "Gradient Descent Optimizers (Momentum, AdaGrad, AdaDelta, RMSProp, Adam)",
     question: "Discuss Gradient Descent-based optimization techniques in Deep Learning, specifically Momentum, AdaGrad, AdaDelta, RMSProp, and Adam.",
@@ -166,6 +192,13 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
   },
   {
     id: "M3-TRAINING-CHALLENGES",
+    textbookSource: {
+      pdfName: "BAI701-module-4-textbook (1).pdf",
+      pdfPage: "15–18",
+      sectionLabel: "Section 3.5 · Challenges in Training Deep Networks (Overfitting & Dropout)",
+      figureLabel: "Fig. 3.4 Simple neural network vs network after dropout (Page 18)",
+      screenshotPath: "/textbook-pages/m3-p18-dropout.png",
+    },
     module: 3,
     topic: "Challenges in Training Deep Networks & Key Definitions (Overfitting, Dropout, TPU)",
     question: "Discuss major challenges in training deep networks and define: (i) Vanishing gradients (ii) Overfitting (iii) Underfitting (iv) Dropouts (v) Tensor Processing Unit (TPU).",
@@ -204,6 +237,11 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
   },
   {
     id: "M3-CNN-CODE-TIMESERIES",
+    textbookSource: {
+      pdfName: "BAI701-module-4-textbook (1).pdf",
+      pdfPage: "1–18 (Ch. 3 CNN) & M5 Ch. 10 Page 29 (LSTM)",
+      sectionLabel: "Implementation question synthesizing Chapter 3 CNN & Chapter 10 LSTM (Code only — no PDF diagram)",
+    },
     module: 3,
     topic: "Python Implementation: CNN Image Classifier & LSTM Time-Series Forecasting",
     question: "Design and write Python programs for (a) CNN image classification and (b) LSTM / Deep Learning time-series forecasting.",
@@ -259,6 +297,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M4-RNN-UNFOLDING",
+    textbookSource: {
+      pdfName: "BAI701-module-5-textbook (1).pdf",
+      pdfPage: "3–6",
+      sectionLabel: "Section 10.1 · Unfolding Computational Graphs",
+      figureLabel: "Figure 10.3 Computational graph to compute RNN training loss (Page 6)",
+      screenshotPath: "/textbook-pages/m4-p6-unfold-loss.png",
+    },
     module: 4,
     topic: "Unfolding Computational Graphs in RNN",
     question: "Explain how unfolding a Recurrent Neural Network (RNN) represents recurrence as a computational graph, with an example and two advantages.",
@@ -298,6 +343,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M4-LSTM-GRU",
+    textbookSource: {
+      pdfName: "BAI701-module-5-textbook (1).pdf",
+      pdfPage: "29–32",
+      sectionLabel: "Section 10.10 · Long Short-Term Memory and Other Gated RNNs",
+      figureLabel: "Figure 10.16 Block diagram of the LSTM recurrent network cell (Page 29)",
+      screenshotPath: "/textbook-pages/m4-p29-lstm.png",
+    },
     module: 4,
     topic: "Gated RNNs: LSTM & GRU (Vanishing Gradient Solution)",
     question: "Explain Gated RNNs (LSTM and GRU) with mathematical equations and cell diagrams. How does LSTM solve the vanishing gradient problem, and how do LSTM and GRU differ?",
@@ -350,6 +402,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M4-BRNN",
+    textbookSource: {
+      pdfName: "BAI701-module-5-textbook (1).pdf",
+      pdfPage: "22–23",
+      sectionLabel: "Section 10.3 · Bidirectional RNNs",
+      figureLabel: "Figure 10.11 Computation of a typical bidirectional RNN (Page 22)",
+      screenshotPath: "/textbook-pages/m4-p22-brnn.png",
+    },
     module: 4,
     topic: "Bidirectional RNNs (BRNN)",
     question: "Explain the architecture and working of Bidirectional RNNs (BRNN). How do they address causal RNN limitations, and where are they most effective?",
@@ -387,6 +446,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M4-DEEP-RNN-SKIP",
+    textbookSource: {
+      pdfName: "BAI701-module-5-textbook (1).pdf",
+      pdfPage: "24–25",
+      sectionLabel: "Section 10.5 · Deep Recurrent Networks",
+      figureLabel: "Figure 10.13 Making a recurrent neural network deep (Page 25)",
+      screenshotPath: "/textbook-pages/m4-p25-deeprnn.png",
+    },
     module: 4,
     topic: "RNN 3 Parameter Transformations & Deep RNN Skip Connections",
     question: "List and explain the three parameter transformations in an RNN, describe how a standard RNN works, and explain the role of skip connections in Deep RNNs.",
@@ -424,6 +490,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M4-TEACHER-FORCING",
+    textbookSource: {
+      pdfName: "BAI701-module-5-textbook (1).pdf",
+      pdfPage: "10–12",
+      sectionLabel: "Section 10.2.1 · Teacher Forcing and Output-Recurrence",
+      figureLabel: "Figure 10.6 Illustration of teacher forcing (Page 11)",
+      screenshotPath: "/textbook-pages/m4-p11-teacher.png",
+    },
     module: 4,
     topic: "Teacher Forcing & RNNs as Directed Graphical Models",
     question: "Define Teacher Forcing with a neat diagram and explain the working of Recurrent Networks as Directed Graphical Models.",
@@ -459,6 +532,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M4-RECURSIVE-VS-RNN",
+    textbookSource: {
+      pdfName: "BAI701-module-5-textbook (1).pdf",
+      pdfPage: "26–27",
+      sectionLabel: "Section 10.6 · Recursive Neural Networks",
+      figureLabel: "Figure 10.14 Recursive tree computational graph (Page 26)",
+      screenshotPath: "/textbook-pages/m4-p26-recursive.png",
+    },
     module: 4,
     topic: "Recursive Neural Networks vs Recurrent Neural Networks",
     question: "Explain the working principle and advantages of Recursive Neural Networks and differentiate them from Recurrent Neural Networks.",
@@ -500,6 +580,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M5-RL-FRAMEWORK",
+    textbookSource: {
+      pdfName: "BAI701-dec-2025-jan-2026.pdf",
+      pdfPage: "5–7",
+      sectionLabel: "Section 9.3 · The Basic Framework of Reinforcement Learning",
+      figureLabel: "Figure 9.1 Broad framework of reinforcement learning (Page 6)",
+      screenshotPath: "/textbook-pages/m5-p6-mouse.png",
+    },
     module: 5,
     topic: "RL Basic Framework, Challenges & Mouse-in-Maze Example",
     question: "Describe the basic Reinforcement Learning framework (Agent, Environment, State, Action, Reward, Policy), RL challenges, and explain how a Mouse learns to find cheese in a maze.",
@@ -539,6 +626,11 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M5-BANDITS",
+    textbookSource: {
+      pdfName: "BAI701-dec-2025-jan-2026.pdf",
+      pdfPage: "3–4",
+      sectionLabel: "Section 9.2 · Stateless Algorithms: Multi-Armed Bandits (Equations & algorithms only — no diagram in PDF)",
+    },
     module: 5,
     topic: "Multi-Armed Bandits: Naive, ε-Greedy & Upper Bounding (UCB)",
     question: "Explain the Multi-Armed Bandit problem with an example and describe Naive, ε-greedy, and Upper Bounding (UCB) strategies.",
@@ -577,6 +669,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M5-TABLE-VS-DEEP-RL",
+    textbookSource: {
+      pdfName: "BAI701-dec-2025-jan-2026.pdf",
+      pdfPage: "7–10",
+      sectionLabel: "Section 9.3 · Tic-Tac-Toe Table RL vs Deep RL (Chess)",
+      figureLabel: "Figure 9.2 Deep learners needed for large state spaces (Page 9)",
+      screenshotPath: "/textbook-pages/m5-p9-table-vs-deep.png",
+    },
     module: 5,
     topic: "Table-Based RL vs Deep RL (Tic-Tac-Toe, Chess) & Straw-Man Algorithm",
     question: "Compare traditional Table-Based RL and Deep RL using Tic-Tac-Toe and Chess examples, and explain the Straw-Man Algorithm & role of Deep Learning.",
@@ -621,6 +720,13 @@ lstm_model.compile(optimizer="adam", loss="mse")
   },
   {
     id: "M5-CASE-STUDIES",
+    textbookSource: {
+      pdfName: "BAI701-dec-2025-jan-2026.pdf",
+      pdfPage: "11–24",
+      sectionLabel: "Section 9.7 · Case Studies (AlphaGo p. 11–15, Self-Driving p. 22–24)",
+      figureLabel: "Figure 9.10 Control CNN architecture in self-driving car (Page 23)",
+      screenshotPath: "/textbook-pages/m5-p23-selfdrive.png",
+    },
     module: 5,
     topic: "Deep RL Case Studies: AlphaGo/AlphaZero, Self-Driving Cars, Facebook Chatbot",
     question: "Explain Deep RL applications & case studies: (a) AlphaGo & AlphaZero, (b) Self-Driving Cars neural architecture, (c) Facebook's Negotiation Chatbot (self-play & rewards), and 5 general applications.",

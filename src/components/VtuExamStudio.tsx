@@ -19,6 +19,7 @@ export function VtuExamStudio() {
   const [activeTab, setActiveTab] = useState<NavTab>("sprint");
   const [examSubTab, setExamSubTab] = useState<"mock" | "papers">("mock");
   const [manageSubTab, setManageSubTab] = useState<"progress" | "import">("progress");
+  const [questionReturnTab, setQuestionReturnTab] = useState<"sprint" | "questions">("questions");
 
   const [activePlanId, setActivePlanId] = useState<PlanId>("5h");
   const [darkMode, setDarkMode] = useState<boolean>(true);
@@ -218,6 +219,7 @@ export function VtuExamStudio() {
 
   const handleJumpToQuestion = (questionId: string) => {
     setWarRoomFocus(false);
+    setQuestionReturnTab(activeTab === "sprint" ? "sprint" : "questions");
     setFocusedQuestionId(questionId);
     setActiveTab("questions");
   };
@@ -255,7 +257,7 @@ export function VtuExamStudio() {
     <div className="min-h-screen bg-white dark:bg-black text-neutral-950 dark:text-neutral-50">
       {!warRoomFocus && (
         <header className="sticky top-0 z-40 border-b border-neutral-200 dark:border-neutral-900 bg-white/95 dark:bg-black/95 backdrop-blur">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="w-full px-4 sm:px-8 h-14 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 min-w-0">
               <select
                 value={activeCode}
@@ -290,7 +292,13 @@ export function VtuExamStudio() {
               ].map((t) => (
                 <button
                   key={t.id}
-                  onClick={() => setActiveTab(t.id as NavTab)}
+                  onClick={() => {
+                    if (t.id === "questions") {
+                      setQuestionReturnTab("questions");
+                      setFocusedQuestionId(null);
+                    }
+                    setActiveTab(t.id as NavTab);
+                  }}
                   className={`cursor-pointer whitespace-nowrap text-xs sm:text-sm transition ${
                     activeTab === t.id
                       ? "font-semibold text-neutral-950 dark:text-white"
@@ -332,7 +340,7 @@ export function VtuExamStudio() {
         </header>
       )}
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      <main className="w-full px-4 sm:px-8 py-6">
         {!isUnlocked ? (
           <div className="max-w-lg mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 p-8 text-center space-y-5 my-12">
             <Lock className="w-6 h-6 mx-auto text-neutral-500" />
@@ -390,11 +398,18 @@ export function VtuExamStudio() {
                 onUpdateProgress={updateQuestionProgress}
                 focusedQuestionId={focusedQuestionId}
                 onClearFocusedQuestion={() => setFocusedQuestionId(null)}
+                returnToSprint={questionReturnTab === "sprint"}
+                onBackToSprint={() => {
+                  setFocusedQuestionId(null);
+                  setQuestionReturnTab("questions");
+                  setActiveTab("sprint");
+                }}
+                onBrowseQuestionDirect={() => setQuestionReturnTab("questions")}
               />
             )}
 
             {activeTab === "exam" && (
-              <div className="max-w-4xl mx-auto space-y-6">
+              <div className="w-full space-y-6">
                 <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
                   <div className="flex gap-6">
                     <button
@@ -439,7 +454,7 @@ export function VtuExamStudio() {
             )}
 
             {activeTab === "manage" && (
-              <div className="max-w-4xl mx-auto space-y-6">
+              <div className="w-full space-y-6">
                 <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
                   <div className="flex gap-6">
                     <button
