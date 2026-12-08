@@ -27,11 +27,6 @@ export type DiagramId =
   | "rl-loop"
   | "bandits-ucb";
 
-export interface DiagramImageRef {
-  src: string;
-  caption: string;
-}
-
 export interface PaperAppearance {
   exam: string;
   questionNumbers: string[];
@@ -54,7 +49,6 @@ export interface QuestionFullAnswer {
 export interface QuestionItem {
   id: string;
   module: number;
-  level: PlanId; // "5h" = Pass Survival | "12h" = 50-60+ Target | "24h" = 80+ Mastery
   topic: string;
   question: string;
   marksRange: string;
@@ -64,11 +58,7 @@ export interface QuestionItem {
   withinPaperNotes?: string;
   priority: PriorityTier;
   whyImportant: string;
-  textbookCitation: string;
-  isPyqSupplement?: boolean;
-  keywords: string[];
   diagramId?: DiagramId;
-  diagramImages?: DiagramImageRef[];
   crashBullets: string[];
   crashFormula?: string;
   fullAnswer: QuestionFullAnswer;
@@ -79,14 +69,12 @@ export interface ModuleInfo {
   title: string;
   shortTitle: string;
   textbookRef: string;
-  isEasyModule: boolean;
-  easyReason: string;
   topics: string[];
   mustKnowDiagrams: string[];
 }
 
 export interface PaperSubQuestion {
-  part: string;
+  part: string; // "a", "b", "c"
   prompt: string;
   marks: number;
   bloom: string;
@@ -95,7 +83,7 @@ export interface PaperSubQuestion {
 }
 
 export interface PaperFullQuestion {
-  qNo: string;
+  qNo: string; // "Q.1" .. "Q.10"
   module: number;
   subQuestions: PaperSubQuestion[];
 }
@@ -146,10 +134,8 @@ export interface SubjectPack {
   scheme: string;
   semester: string;
   university: string;
-  examDateIso: string;
   isFree: boolean;
   priceInr: number;
-  comingSoon?: boolean;
   sourceAudit: string[];
   examPattern: {
     maxMarks: number;
@@ -164,7 +150,7 @@ export interface SubjectPack {
 
 export interface QuestionProgress {
   status: StudyStatus;
-  confidence: number;
+  confidence: number; // 0..5
   bookmarked: boolean;
   notes: string;
   lastStudiedAt: string | null;
@@ -175,7 +161,7 @@ export interface MockExamAttempt {
   id: string;
   subjectCode: string;
   paperId: string;
-  selectedQNos: Record<number, string>;
+  selectedQNos: Record<number, string>; // module -> "Q.1" | "Q.2"
   selfScore: number;
   maxScore: number;
   durationSec: number;
