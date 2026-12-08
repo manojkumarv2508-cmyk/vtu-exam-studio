@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
   ArrowRight,
   Check,
@@ -20,15 +20,20 @@ interface Props {
   questions: QuestionItem[];
   activePlanId: PlanId;
   onChangePlan: (planId: PlanId) => void;
+  secondsLeft: number;
+  running: boolean;
+  viewedBlockIdx: number | null;
+  onToggleRunning: () => void;
+  onResetTimer: () => void;
+  onJumpToBlock: (idx: number) => void;
   checklistState: Record<string, boolean>;
   onToggleChecklist: (planId: PlanId, itemId: string) => void;
   onJumpToQuestion: (questionId: string) => void;
   warRoomFocus: boolean;
   onToggleWarRoomFocus: () => void;
-  onClockTick?: (formatted: string, running: boolean) => void;
 }
 
-function formatHMS(totalSeconds: number): string {
+export function formatHMS(totalSeconds: number): string {
   const clamped = Math.max(0, Math.floor(totalSeconds));
   const hrs = Math.floor(clamped / 3600);
   const mins = Math.floor((clamped % 3600) / 60);
@@ -48,59 +53,20 @@ export function StudyTimerCenterpiece({
   questions,
   activePlanId,
   onChangePlan,
+  secondsLeft,
+  running,
+  viewedBlockIdx,
+  onToggleRunning,
+  onResetTimer,
+  onJumpToBlock,
   checklistState,
   onToggleChecklist,
   onJumpToQuestion,
   warRoomFocus,
   onToggleWarRoomFocus,
-  onClockTick,
 }: Props) {
   const plan = plans[activePlanId] || plans["5h"];
   const totalSeconds = plan.totalMinutes * 60;
-
-  const [secondsLeft, setSecondsLeft] = useState<number>(totalSeconds);
-  const [running, setRunning] = useState<boolean>(false);
-  const [viewedBlockIdx, setViewedBlockIdx] = useState<number | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    Promise.resolve().then(() => {
-      if (!active) return;
-      const raw = window.localStorage.getItem(`vtu_timer_${subjectCode}_${activePlanId}`);
-      if (raw) {
-        const parsed = Number(raw);
-        if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= totalSeconds) {
-          setSecondsLeft(parsed);
-          return;
-        }
-      }
-      setSecondsLeft(totalSeconds);
-    });
-    return () => {
-      active = false;
-    };
-  }, [subjectCode, activePlanId, totalSeconds]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(`vtu_timer_${subjectCode}_${activePlanId}`, String(secondsLeft));
-    }
-    onClockTick?.(formatHMS(secondsLeft), running);
-  }, [subjectCode, activePlanId, secondsLeft, running, onClockTick]);
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [running]);
 
   const elapsedMinutes = (totalSeconds - secondsLeft) / 60;
   const timedBlockIndex = useMemo(() => {
@@ -113,19 +79,12 @@ export function StudyTimerCenterpiece({
   const currentIdx = viewedBlockIdx !== null ? viewedBlockIdx : timedBlockIndex;
   const activeBlock = plan.blocks[currentIdx] ?? plan.blocks[0];
 
-  const jumpToBlock = (idx: number) => {
-    const clamped = Math.max(0, Math.min(plan.blocks.length - 1, idx));
-    setViewedBlockIdx(clamped);
-    setSecondsLeft(Math.max(0, totalSeconds - plan.blocks[clamped].startMin * 60));
-  };
-
   const checkedCount = plan.checklist.filter(
     (item) => checklistState[`${activePlanId}:${item.id}`]
   ).length;
 
   return (
     <div className="max-w-3xl mx-auto space-y-12 py-4">
-      {/* Editorial Hero */}
       <section className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
@@ -151,17 +110,13 @@ export function StudyTimerCenterpiece({
           </p>
         </div>
 
-        {/* Clean 3-Option Clock Selector */}
         <div className="grid grid-cols-3 gap-3">
           {PLAN_OPTIONS.map((opt) => {
             const active = opt.id === activePlanId;
             return (
               <button
                 key={opt.id}
-                onClick={() => {
-                  setViewedBlockIdx(null);
-                  onChangePlan(opt.id);
-                }}
+                onClick={() => onChangePlan(opt.id)}
                 className={`cursor-pointer rounded-xl border px-4 py-3.5 text-left transition ${
                   active
                     ? "border-neutral-950 bg-neutral-950 text-white dark:border-white dark:bg-white dark:text-black"
@@ -181,10 +136,8 @@ export function StudyTimerCenterpiece({
           })}
         </div>
 
-        {/* The Single Hairline Focus Card (LOOK-INTO-IT style) */}
         <div className="relative">
           <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black p-6 sm:p-8 space-y-6">
-            {/* Card Header: Micro-Label + Live Clock + Primary Start Button */}
             <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-neutral-200 dark:border-neutral-800">
               <div>
                 <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
@@ -197,18 +150,14 @@ export function StudyTimerCenterpiece({
 
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setRunning((r) => !r)}
+                  onClick={onToggleRunning}
                   className="cursor-pointer inline-flex items-center gap-2 rounded-full bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-5 py-2.5 text-sm font-semibold transition"
                 >
                   {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                   {running ? "Pause" : secondsLeft < totalSeconds ? "Resume" : "Start Sprint"}
                 </button>
                 <button
-                  onClick={() => {
-                    setRunning(false);
-                    setViewedBlockIdx(null);
-                    setSecondsLeft(totalSeconds);
-                  }}
+                  onClick={onResetTimer}
                   title="Reset sprint"
                   className="cursor-pointer p-2.5 rounded-full border border-neutral-200 dark:border-neutral-800 hover:border-neutral-500 transition"
                 >
@@ -217,7 +166,6 @@ export function StudyTimerCenterpiece({
               </div>
             </div>
 
-            {/* Study Prompt */}
             <div className="space-y-3">
               <div className="text-lg sm:text-xl font-semibold leading-snug text-neutral-950 dark:text-neutral-50">
                 {activeBlock.title}
@@ -230,7 +178,6 @@ export function StudyTimerCenterpiece({
               </p>
             </div>
 
-            {/* Direct Question Links inside the card */}
             {activeBlock.linkedQuestionIds.length > 0 && (
               <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-2.5">
                 <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
@@ -259,10 +206,9 @@ export function StudyTimerCenterpiece({
               </div>
             )}
 
-            {/* Stepper Footer (< Block 1 / 6 >) */}
             <div className="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
               <button
-                onClick={() => jumpToBlock(currentIdx - 1)}
+                onClick={() => onJumpToBlock(currentIdx - 1)}
                 disabled={currentIdx === 0}
                 className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
               >
@@ -276,7 +222,7 @@ export function StudyTimerCenterpiece({
                 {plan.blocks.map((b, idx) => (
                   <button
                     key={b.id}
-                    onClick={() => jumpToBlock(idx)}
+                    onClick={() => onJumpToBlock(idx)}
                     aria-label={`Jump to block ${idx + 1}`}
                     className={`cursor-pointer h-1.5 rounded-full transition-all ${
                       idx === currentIdx
@@ -288,7 +234,7 @@ export function StudyTimerCenterpiece({
               </div>
 
               <button
-                onClick={() => jumpToBlock(currentIdx + 1)}
+                onClick={() => onJumpToBlock(currentIdx + 1)}
                 disabled={currentIdx === plan.blocks.length - 1}
                 className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
               >
@@ -302,7 +248,6 @@ export function StudyTimerCenterpiece({
         </div>
       </section>
 
-      {/* Quiet Below-the-Fold Must-Study Checklist */}
       <section className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-4">
         <div className="flex items-center justify-between">
           <div>

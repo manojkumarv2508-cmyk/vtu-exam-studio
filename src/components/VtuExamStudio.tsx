@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Lock, Moon, Sun } from "lucide-react";
 import { BAI701_PACK, DEMO_COMMERCIAL_PACK } from "@/data/bai701";
 import { MockExamAttempt, PlanId, QuestionProgress, SubjectPack } from "@/types/study";
-import { StudyTimerCenterpiece } from "./StudyTimerCenterpiece";
+import { StudyTimerCenterpiece, formatHMS } from "./StudyTimerCenterpiece";
 import { QuestionBankView } from "./QuestionBankView";
 import { PastPapersView } from "./PastPapersView";
 import { MockExamView } from "./MockExamView";
@@ -23,10 +23,11 @@ export function VtuExamStudio() {
   const [activePlanId, setActivePlanId] = useState<PlanId>("5h");
   const [darkMode, setDarkMode] = useState<boolean>(true);
   const [warRoomFocus, setWarRoomFocus] = useState<boolean>(false);
-  const [miniClock, setMiniClock] = useState<{ text: string; running: boolean }>({
-    text: "05:00:00",
-    running: false,
-  });
+
+  // Persistent timer state lifted to root shell so countdown keeps running across all tabs
+  const [secondsLeft, setSecondsLeft] = useState<number>(300 * 60);
+  const [running, setRunning] = useState<boolean>(false);
+  const [viewedBlockIdx, setViewedBlockIdx] = useState<number | null>(null);
 
   const [progressBySubject, setProgressBySubject] = useState<Record<string, Record<string, QuestionProgress>>>({});
   const [checklistBySubject, setChecklistBySubject] = useState<Record<string, Record<string, boolean>>>({});
@@ -62,6 +63,12 @@ export function VtuExamStudio() {
 
         const savedUnlocked = window.localStorage.getItem("vtu_unlocked_codes");
         if (savedUnlocked) setUnlockedCodes(JSON.parse(savedUnlocked));
+
+        const savedTimer = window.localStorage.getItem(`vtu_timer_BAI701_5h`);
+        if (savedTimer) {
+          const num = Number(savedTimer);
+          if (!Number.isNaN(num) && num >= 0 && num <= 18000) setSecondsLeft(num);
+        }
       } catch {
         // Ignore malformed storage
       }
@@ -84,6 +91,64 @@ export function VtuExamStudio() {
     }
   }, [darkMode]);
 
+  const activePack = useMemo(
+    () => subjects.find((s) => s.code === activeCode) || BAI701_PACK,
+    [subjects, activeCode]
+  );
+
+  // Continuous countdown interval even when viewing Questions, Exam, or Manage
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(`vtu_timer_${activePack.code}_${activePlanId}`, String(secondsLeft));
+    }
+  }, [activePack.code, activePlanId, secondsLeft]);
+
+  const handleChangePlan = (nextPlan: PlanId) => {
+    setRunning(false);
+    setViewedBlockIdx(null);
+    setActivePlanId(nextPlan);
+    const planTotalSec = (activePack.plans[nextPlan]?.totalMinutes || 300) * 60;
+    const raw = typeof window !== "undefined"
+      ? window.localStorage.getItem(`vtu_timer_${activePack.code}_${nextPlan}`)
+      : null;
+    const parsed = raw ? Number(raw) : NaN;
+    if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= planTotalSec) {
+      setSecondsLeft(parsed);
+    } else {
+      setSecondsLeft(planTotalSec);
+    }
+  };
+
+  const handleResetTimer = () => {
+    setRunning(false);
+    setViewedBlockIdx(null);
+    const planTotalSec = (activePack.plans[activePlanId]?.totalMinutes || 300) * 60;
+    setSecondsLeft(planTotalSec);
+  };
+
+  const handleJumpToBlock = (idx: number) => {
+    const blocks = activePack.plans[activePlanId]?.blocks || [];
+    if (blocks.length === 0) return;
+    const clamped = Math.max(0, Math.min(blocks.length - 1, idx));
+    const planTotalSec = (activePack.plans[activePlanId]?.totalMinutes || 300) * 60;
+    setViewedBlockIdx(clamped);
+    setSecondsLeft(Math.max(0, planTotalSec - blocks[clamped].startMin * 60));
+  };
+
   const refreshAuthAndProgress = useCallback(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
@@ -101,11 +166,6 @@ export function VtuExamStudio() {
       refreshAuthAndProgress();
     }
   }, [dbMode, refreshAuthAndProgress]);
-
-  const activePack = useMemo(
-    () => subjects.find((s) => s.code === activeCode) || BAI701_PACK,
-    [subjects, activeCode]
-  );
 
   const isUnlocked = activePack.isFree || unlockedCodes.includes(activePack.code);
   const currentProgress = progressBySubject[activePack.code] || {};
@@ -191,23 +251,24 @@ export function VtuExamStudio() {
     });
   };
 
-  const handleClockTick = useCallback((text: string, running: boolean) => {
-    setMiniClock((prev) => (prev.text === text && prev.running === running ? prev : { text, running }));
-  }, []);
-
   return (
     <div className="min-h-screen bg-white dark:bg-black text-neutral-950 dark:text-neutral-50">
-      {/* Ultra-Clean 3-Zone Header */}
       {!warRoomFocus && (
         <header className="sticky top-0 z-40 border-b border-neutral-200 dark:border-neutral-900 bg-white/95 dark:bg-black/95 backdrop-blur">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-            {/* Left: Subject */}
             <div className="flex items-center gap-2 min-w-0">
               <select
                 value={activeCode}
-                onChange={(e) => setActiveCode(e.target.value)}
+                onChange={(e) => {
+                  const nextCode = e.target.value;
+                  setActiveCode(nextCode);
+                  setRunning(false);
+                  setViewedBlockIdx(null);
+                  const nextPack = subjects.find((s) => s.code === nextCode) || BAI701_PACK;
+                  setSecondsLeft((nextPack.plans[activePlanId]?.totalMinutes || 300) * 60);
+                }}
                 aria-label="Select subject"
-                className="cursor-pointer bg-transparent font-mono text-xs font-bold tracking-wider uppercase pr-2 py-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-900"
+                className="cursor-pointer bg-transparent font-mono text-xs font-bold tracking-wider uppercase pr-2 py-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-900 shrink-0"
               >
                 {subjects.map((s) => (
                   <option key={s.code} value={s.code} className="bg-white dark:bg-black text-neutral-950 dark:text-white">
@@ -215,13 +276,12 @@ export function VtuExamStudio() {
                   </option>
                 ))}
               </select>
-              <span className="hidden md:inline text-xs text-neutral-500 truncate">
+              <span className="hidden lg:inline text-xs text-neutral-500 truncate">
                 {activePack.title}
               </span>
             </div>
 
-            {/* Center: Clean 4-Tab Nav */}
-            <nav className="flex items-center gap-5 sm:gap-7">
+            <nav className="flex items-center gap-5 sm:gap-7 shrink-0">
               {[
                 { id: "sprint", label: "Sprint" },
                 { id: "questions", label: `Questions (${activePack.questions.length})` },
@@ -231,7 +291,7 @@ export function VtuExamStudio() {
                 <button
                   key={t.id}
                   onClick={() => setActiveTab(t.id as NavTab)}
-                  className={`cursor-pointer text-xs sm:text-sm transition ${
+                  className={`cursor-pointer whitespace-nowrap text-xs sm:text-sm transition ${
                     activeTab === t.id
                       ? "font-semibold text-neutral-950 dark:text-white"
                       : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200"
@@ -242,14 +302,14 @@ export function VtuExamStudio() {
               ))}
             </nav>
 
-            {/* Right: Mini Clock + Theme + Account */}
-            <div className="flex items-center gap-2.5">
-              {miniClock.running && activeTab !== "sprint" && (
+            <div className="flex items-center gap-2.5 shrink-0">
+              {running && activeTab !== "sprint" && (
                 <button
                   onClick={() => setActiveTab("sprint")}
-                  className="cursor-pointer font-mono text-xs px-2 py-1 rounded border border-neutral-300 dark:border-neutral-700"
+                  className="cursor-pointer whitespace-nowrap font-mono text-xs px-2.5 py-1 rounded-full border border-neutral-300 dark:border-neutral-700"
+                  title="Return to active sprint"
                 >
-                  {miniClock.text}
+                  {formatHMS(secondsLeft)}
                 </button>
               )}
 
@@ -263,7 +323,7 @@ export function VtuExamStudio() {
 
               <button
                 onClick={() => setAccountModalOpen(true)}
-                className="cursor-pointer text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-950 dark:hover:text-white"
+                className="cursor-pointer whitespace-nowrap text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-950 dark:hover:text-white"
               >
                 Account
               </button>
@@ -272,7 +332,6 @@ export function VtuExamStudio() {
         </header>
       )}
 
-      {/* Main Content */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
         {!isUnlocked ? (
           <div className="max-w-lg mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 p-8 text-center space-y-5 my-12">
@@ -303,18 +362,22 @@ export function VtuExamStudio() {
           <>
             {activeTab === "sprint" && (
               <StudyTimerCenterpiece
-                key={`${activePack.code}-${activePlanId}`}
                 subjectCode={activePack.code}
                 plans={activePack.plans}
                 questions={activePack.questions}
                 activePlanId={activePlanId}
-                onChangePlan={setActivePlanId}
+                onChangePlan={handleChangePlan}
+                secondsLeft={secondsLeft}
+                running={running}
+                viewedBlockIdx={viewedBlockIdx}
+                onToggleRunning={() => setRunning((r) => !r)}
+                onResetTimer={handleResetTimer}
+                onJumpToBlock={handleJumpToBlock}
                 checklistState={currentChecklist}
                 onToggleChecklist={toggleChecklist}
                 onJumpToQuestion={handleJumpToQuestion}
                 warRoomFocus={warRoomFocus}
                 onToggleWarRoomFocus={() => setWarRoomFocus((w) => !w)}
-                onClockTick={handleClockTick}
               />
             )}
 
