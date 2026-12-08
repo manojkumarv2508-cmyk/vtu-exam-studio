@@ -299,9 +299,9 @@ export function VtuExamStudio() {
                     }
                     setActiveTab(t.id as NavTab);
                   }}
-                  className={`cursor-pointer whitespace-nowrap text-xs sm:text-sm transition ${
+                  className={`cursor-pointer whitespace-nowrap relative py-1 text-xs sm:text-sm transition-colors duration-200 ${
                     activeTab === t.id
-                      ? "font-semibold text-neutral-950 dark:text-white"
+                      ? "font-semibold text-neutral-950 dark:text-white after:content-[''] after:absolute after:left-0 after:right-0 after:-bottom-0.5 after:h-px after:bg-neutral-950 dark:after:bg-white"
                       : "text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200"
                   }`}
                 >
@@ -323,7 +323,7 @@ export function VtuExamStudio() {
 
               <button
                 onClick={() => setDarkMode((d) => !d)}
-                className="cursor-pointer p-1.5 rounded-full text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
+                className="cursor-pointer p-1.5 rounded-full text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition-transform duration-200 hover:rotate-12 active:scale-90"
                 title="Toggle Black / White theme"
               >
                 {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -369,47 +369,51 @@ export function VtuExamStudio() {
         ) : (
           <>
             {activeTab === "sprint" && (
-              <StudyTimerCenterpiece
-                subjectCode={activePack.code}
-                plans={activePack.plans}
-                questions={activePack.questions}
-                activePlanId={activePlanId}
-                onChangePlan={handleChangePlan}
-                secondsLeft={secondsLeft}
-                running={running}
-                viewedBlockIdx={viewedBlockIdx}
-                onToggleRunning={() => setRunning((r) => !r)}
-                onResetTimer={handleResetTimer}
-                onJumpToBlock={handleJumpToBlock}
-                checklistState={currentChecklist}
-                onToggleChecklist={toggleChecklist}
-                onJumpToQuestion={handleJumpToQuestion}
-                warRoomFocus={warRoomFocus}
-                onToggleWarRoomFocus={() => setWarRoomFocus((w) => !w)}
-              />
+              <div key={`sprint-${activePack.code}`} className="animate-page-enter">
+                <StudyTimerCenterpiece
+                  subjectCode={activePack.code}
+                  plans={activePack.plans}
+                  questions={activePack.questions}
+                  activePlanId={activePlanId}
+                  onChangePlan={handleChangePlan}
+                  secondsLeft={secondsLeft}
+                  running={running}
+                  viewedBlockIdx={viewedBlockIdx}
+                  onToggleRunning={() => setRunning((r) => !r)}
+                  onResetTimer={handleResetTimer}
+                  onJumpToBlock={handleJumpToBlock}
+                  checklistState={currentChecklist}
+                  onToggleChecklist={toggleChecklist}
+                  onJumpToQuestion={handleJumpToQuestion}
+                  warRoomFocus={warRoomFocus}
+                  onToggleWarRoomFocus={() => setWarRoomFocus((w) => !w)}
+                />
+              </div>
             )}
 
             {activeTab === "questions" && (
-              <QuestionBankView
-                key={`${activePack.code}-${focusedQuestionId || "list"}`}
-                modules={activePack.modules}
-                questions={activePack.questions}
-                progressMap={currentProgress}
-                onUpdateProgress={updateQuestionProgress}
-                focusedQuestionId={focusedQuestionId}
-                onClearFocusedQuestion={() => setFocusedQuestionId(null)}
-                returnToSprint={questionReturnTab === "sprint"}
-                onBackToSprint={() => {
-                  setFocusedQuestionId(null);
-                  setQuestionReturnTab("questions");
-                  setActiveTab("sprint");
-                }}
-                onBrowseQuestionDirect={() => setQuestionReturnTab("questions")}
-              />
+              <div key={`questions-${activePack.code}`} className="animate-page-enter">
+                <QuestionBankView
+                  key={`${activePack.code}-${focusedQuestionId || "list"}`}
+                  modules={activePack.modules}
+                  questions={activePack.questions}
+                  progressMap={currentProgress}
+                  onUpdateProgress={updateQuestionProgress}
+                  focusedQuestionId={focusedQuestionId}
+                  onClearFocusedQuestion={() => setFocusedQuestionId(null)}
+                  returnToSprint={questionReturnTab === "sprint"}
+                  onBackToSprint={() => {
+                    setFocusedQuestionId(null);
+                    setQuestionReturnTab("questions");
+                    setActiveTab("sprint");
+                  }}
+                  onBrowseQuestionDirect={() => setQuestionReturnTab("questions")}
+                />
+              </div>
             )}
 
             {activeTab === "exam" && (
-              <div className="max-w-4xl mx-auto space-y-6">
+              <div key={`exam-${activePack.code}`} className="max-w-4xl mx-auto space-y-6 animate-page-enter">
                 <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
                   <div className="flex gap-6">
                     <button
@@ -454,7 +458,7 @@ export function VtuExamStudio() {
             )}
 
             {activeTab === "manage" && (
-              <div className="max-w-4xl mx-auto space-y-6">
+              <div key={`manage-${activePack.code}`} className="max-w-4xl mx-auto space-y-6 animate-page-enter">
                 <div className="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-800 pb-3">
                   <div className="flex gap-6">
                     <button

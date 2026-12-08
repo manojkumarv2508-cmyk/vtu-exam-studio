@@ -142,7 +142,11 @@ export function StudyTimerCenterpiece({
         </div>
 
         <div className="relative">
-          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black overflow-hidden transition-colors duration-300">
+          <div
+            className={`rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black overflow-hidden transition-all duration-300 ${
+              running ? "animate-timer-aura border-neutral-400 dark:border-neutral-600" : ""
+            }`}
+          >
             {/* Live Sprint Progress Bar */}
             <div className="h-0.5 w-full bg-neutral-100 dark:bg-neutral-900">
               <div
@@ -287,14 +291,18 @@ export function StudyTimerCenterpiece({
           </span>
         </div>
 
-        <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800">
-          {plan.checklist.map((item) => {
+        <div
+          key={activePlanId}
+          className="divide-y divide-neutral-200 dark:divide-neutral-800 border-y border-neutral-200 dark:border-neutral-800"
+        >
+          {plan.checklist.map((item, idx) => {
             const key = `${activePlanId}:${item.id}`;
             const done = Boolean(checklistState[key]);
             return (
               <div
                 key={item.id}
-                className="py-3.5 flex items-center justify-between gap-4"
+                style={{ "--stagger": Math.min(idx, 12) } as React.CSSProperties}
+                className="py-3.5 flex items-center justify-between gap-4 animate-stagger hover:bg-neutral-50/70 dark:hover:bg-neutral-950/60 px-2 -mx-2 rounded-lg transition-colors duration-150"
               >
                 <div className="flex items-center gap-3.5 text-left flex-1 min-w-0">
                   <button

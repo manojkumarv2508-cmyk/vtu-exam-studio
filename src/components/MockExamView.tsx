@@ -66,7 +66,7 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
   };
 
   return (
-    <div className="space-y-6">
+    <div key={activePaper.id} className="space-y-6 animate-page-enter">
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-2">
           <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">

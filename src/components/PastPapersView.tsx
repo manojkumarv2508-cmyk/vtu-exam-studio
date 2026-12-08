@@ -23,7 +23,7 @@ export function PastPapersView({ papers, questions, onJumpToQuestion }: Props) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-page-enter">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {papers.map((paper) => {
           const active = paper.id === activePaper?.id;
@@ -31,7 +31,7 @@ export function PastPapersView({ papers, questions, onJumpToQuestion }: Props) {
             <button
               key={paper.id}
               onClick={() => setSelectedPaperId(paper.id)}
-              className={`cursor-pointer p-4 rounded-xl border text-left transition ${
+              className={`cursor-pointer p-4 rounded-xl border text-left transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] ${
                 active
                   ? "bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-black dark:border-white"
                   : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-500"
@@ -58,7 +58,7 @@ export function PastPapersView({ papers, questions, onJumpToQuestion }: Props) {
               <button
                 key={q.id}
                 onClick={() => onJumpToQuestion(q.id)}
-                className="cursor-pointer flex items-center justify-between gap-2 p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-neutral-950 dark:hover:border-white text-left transition"
+                className="cursor-pointer flex items-center justify-between gap-2 p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-neutral-950 dark:hover:border-white hover:translate-x-0.5 text-left transition-all duration-150"
               >
                 <div className="min-w-0">
                   <div className="text-[10px] font-mono text-neutral-500">M{q.module}</div>
@@ -73,7 +73,7 @@ export function PastPapersView({ papers, questions, onJumpToQuestion }: Props) {
       </div>
 
       {activePaper && (
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+        <div key={activePaper.id} className="rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden animate-step-enter">
           <div className="p-5 border-b border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="font-bold text-base">{activePaper.title}</h3>

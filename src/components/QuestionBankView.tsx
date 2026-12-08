@@ -102,7 +102,7 @@ export function QuestionBankView({
     const tb = activeQuestion.textbookSource;
 
     return (
-      <div className="max-w-3xl mx-auto space-y-8 py-2">
+      <div key={activeQuestion.id} className="max-w-3xl mx-auto space-y-8 py-2 animate-page-enter">
         {/* Top Reader Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
           {returnToSprint && onBackToSprint ? (
@@ -156,7 +156,7 @@ export function QuestionBankView({
                       lastStudiedAt: new Date().toISOString().slice(0, 10),
                     })
                   }
-                  className="cursor-pointer p-0.5"
+                  className="cursor-pointer p-0.5 hover:scale-125 active:scale-95 transition-transform duration-150"
                 >
                   <Star
                     className={`w-3.5 h-3.5 ${
@@ -254,6 +254,7 @@ export function QuestionBankView({
         </div>
 
         {/* Reader Body */}
+        <div key={readerTab} className="animate-step-enter">
         {readerTab === "crash" && (
           <div className="space-y-6">
             {activeQuestion.crashFormula && (
@@ -451,6 +452,7 @@ export function QuestionBankView({
             </div>
           </div>
         )}
+        </div>
 
         {/* Prev / Next Question Navigation */}
         <div className="pt-6 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
@@ -473,11 +475,11 @@ export function QuestionBankView({
         {zoomedSrc && (
           <div
             onClick={() => setZoomedSrc(null)}
-            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8"
+            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 sm:p-8 animate-modal-backdrop"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="relative max-w-5xl w-full bg-white rounded-xl p-3 sm:p-4 max-h-[90vh] overflow-auto"
+              className="relative max-w-5xl w-full bg-white rounded-xl p-3 sm:p-4 max-h-[90vh] overflow-auto animate-modal-in"
             >
               <button
                 type="button"
@@ -577,7 +579,7 @@ export function QuestionBankView({
 
       {/* Ultra-Clean List */}
       <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-b border-neutral-200 dark:border-neutral-800">
-        {filtered.map((q) => {
+        {filtered.map((q, idx) => {
           const prog = progressMap[q.id];
           const isFour = q.priority === "4-of-4";
           return (
@@ -587,7 +589,8 @@ export function QuestionBankView({
                 onBrowseQuestionDirect?.();
                 setActiveQuestionId(q.id);
               }}
-              className="cursor-pointer w-full py-5 flex items-center justify-between gap-4 text-left group hover:opacity-80 transition"
+              style={{ "--stagger": Math.min(idx, 14) } as React.CSSProperties}
+              className="cursor-pointer w-full py-5 flex items-center justify-between gap-4 text-left group hover:bg-neutral-50/70 dark:hover:bg-neutral-950/60 px-2 -mx-2 rounded-lg transition-all duration-150 animate-stagger"
             >
               <div className="flex items-start gap-4 min-w-0">
                 <span
@@ -615,7 +618,7 @@ export function QuestionBankView({
                 </div>
               </div>
 
-              <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-950 dark:group-hover:text-white shrink-0 transition" />
+              <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-950 dark:group-hover:text-white group-hover:translate-x-1 shrink-0 transition-all duration-150" />
             </button>
           );
         })}

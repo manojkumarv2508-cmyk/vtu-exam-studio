@@ -59,7 +59,7 @@ export function AnalyticsView({ pack, progressMap, onJumpToQuestion }: Analytics
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 animate-page-enter">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
           <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">READINESS</div>
@@ -112,8 +112,8 @@ export function AnalyticsView({ pack, progressMap, onJumpToQuestion }: Analytics
                     {done}/{modQs.length} ({pct}%)
                   </span>
                 </div>
-                <div className="w-full h-1 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
-                  <div className="h-full bg-neutral-950 dark:bg-white transition-all" style={{ width: `${pct}%` }} />
+                <div className="w-full h-1.5 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
+                  <div className="h-full bg-neutral-950 dark:bg-white transition-all duration-700 ease-out" style={{ width: `${pct}%` }} />
                 </div>
               </div>
             );
