@@ -116,6 +116,7 @@ export interface StudyTimeBlock {
   title: string;
   whatToStudy: string;
   minOutput: string;
+  humorTip?: string;
   linkedQuestionIds: string[];
 }
 
