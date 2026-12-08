@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "VTU Exam System — BAI701 Deep Learning & RL",
+  title: "BAI701 — VTU Exam Prep System",
   description:
-    "Black-and-white minimalist VTU exam prep system: 5h/12h/24h countdown sprints, 4-paper verified PYQ intelligence, dual-layer crash & 10-mark answers, mock exam simulator, and Neon Postgres SaaS backend.",
+    "Focused black-and-white VTU exam study system: 5h/12h/24h sprints, 4-paper verified PYQ answers & diagrams, and 100-mark mock exam.",
 };
 
 export default function RootLayout({
@@ -13,8 +13,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased" suppressHydrationWarning>
-      <body className="min-h-full font-sans">{children}</body>
+    <html lang="en" className="dark h-full antialiased" suppressHydrationWarning>
+      <body className="min-h-full bg-white dark:bg-black text-neutral-950 dark:text-neutral-50 font-sans selection:bg-neutral-900 selection:text-white dark:selection:bg-white dark:selection:text-black">
+        {children}
+      </body>
     </html>
   );
 }

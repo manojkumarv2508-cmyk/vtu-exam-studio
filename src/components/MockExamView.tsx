@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Award, CheckCircle2, Eye, Pause, Play, RotateCcw, Timer } from "lucide-react";
+import { CheckCircle2, Eye, Pause, Play, RotateCcw } from "lucide-react";
 import { ExamPaper, MockExamAttempt, QuestionItem } from "@/types/study";
 
 interface Props {
@@ -39,7 +39,7 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
   const activePaper = papers.find((p) => p.id === paperId) || papers[0];
   if (!activePaper) {
     return (
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center text-sm text-zinc-500">
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-8 text-center text-sm text-neutral-500">
         Mock Exam Simulator needs at least one paper in the subject pack.
       </div>
     );
@@ -67,23 +67,20 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">
-            Step 03 · 100-Mark VTU Exam Simulation
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="space-y-2">
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+            3-HOUR 100-MARK SIMULATION
           </div>
-          <h3 className="text-lg font-bold text-zinc-950 dark:text-zinc-50 mt-0.5">
-            Choose ONE Full Question Per Module (5 × 20 = 100 Marks)
-          </h3>
-          <div className="mt-2.5 flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             {papers.map((p) => (
               <button
                 key={p.id}
                 onClick={() => setPaperId(p.id)}
-                className={`cursor-pointer px-3 py-1 rounded-lg text-xs font-mono font-semibold border transition ${
+                className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-mono font-semibold border transition ${
                   p.id === activePaper.id
-                    ? "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-50 dark:text-zinc-950 dark:border-zinc-50"
-                    : "border-zinc-200 dark:border-zinc-700"
+                    ? "bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-black dark:border-white"
+                    : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-500"
                 }`}
               >
                 {p.dateLabel}
@@ -93,16 +90,15 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 font-mono text-2xl font-bold tabular-nums flex items-center gap-2">
-            <Timer className="w-5 h-5 text-zinc-500" />
+          <div className="font-mono text-3xl font-bold tabular-nums pr-2">
             {String(hrs).padStart(2, "0")}:{String(mins).padStart(2, "0")}:{String(secs).padStart(2, "0")}
           </div>
 
           <button
             onClick={() => setRunning((r) => !r)}
-            className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs font-bold"
+            className="cursor-pointer inline-flex items-center gap-2 rounded-full bg-neutral-950 text-white hover:bg-neutral-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 px-5 py-2.5 text-xs font-semibold"
           >
-            {running ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
             {running ? "Pause" : "Start 3h Exam"}
           </button>
 
@@ -111,10 +107,10 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
               setRunning(false);
               setSecondsLeft(10800);
             }}
-            className="cursor-pointer p-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700"
-            title="Reset 3-hour clock"
+            className="cursor-pointer p-2.5 rounded-full border border-neutral-200 dark:border-neutral-800"
+            title="Reset clock"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
@@ -128,11 +124,11 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
           return (
             <div
               key={mod}
-              className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5 space-y-3"
+              className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] font-bold px-2.5 py-1 rounded border border-zinc-300 dark:border-zinc-700">
+                  <span className="font-mono text-[11px] font-bold uppercase tracking-widest text-neutral-500">
                     MODULE {mod}
                   </span>
                   <div className="flex gap-1.5">
@@ -142,8 +138,8 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
                         onClick={() => setSelectedQNos((prev) => ({ ...prev, [mod]: c.qNo }))}
                         className={`cursor-pointer px-3 py-1 rounded-lg text-xs font-mono font-bold border transition ${
                           chosenNo === c.qNo
-                            ? "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-50 dark:text-zinc-950 dark:border-zinc-50"
-                            : "border-zinc-200 dark:border-zinc-700"
+                            ? "bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-black dark:border-white"
+                            : "border-neutral-200 dark:border-neutral-800"
                         }`}
                       >
                         {c.qNo}
@@ -153,7 +149,7 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
                 </div>
 
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="font-mono text-zinc-500">Self-Grade:</span>
+                  <span className="font-mono text-neutral-500">Score:</span>
                   <input
                     type="number"
                     min={0}
@@ -165,23 +161,23 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
                         [mod]: Math.min(20, Math.max(0, Number(e.target.value))),
                       }))
                     }
-                    className="w-16 px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 font-mono font-bold text-center"
+                    className="w-14 px-2 py-1 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black font-mono font-bold text-center"
                   />
-                  <span className="font-mono text-zinc-500">/ 20</span>
+                  <span className="font-mono text-neutral-500">/ 20</span>
                 </div>
               </div>
 
               {chosenQ && (
-                <div className="space-y-2">
+                <div className="space-y-2.5">
                   {chosenQ.subQuestions.map((sq) => {
                     const linked = questions.find((item) => item.id === sq.linkedQuestionId);
                     return (
                       <div
                         key={sq.part}
-                        className="p-3 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 space-y-2"
+                        className="p-3.5 rounded-lg border border-neutral-200 dark:border-neutral-800 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-3">
-                          <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                          <div className="text-sm">
                             <span className="font-mono font-bold mr-2">
                               {chosenQ.qNo}({sq.part})
                             </span>
@@ -191,8 +187,8 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
                         </div>
 
                         {revealAnswers && linked && (
-                          <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-300 space-y-1">
-                            <div className="font-mono font-bold text-zinc-950 dark:text-zinc-50">
+                          <div className="pt-2 border-t border-neutral-200 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-300 space-y-1">
+                            <div className="font-mono font-bold text-neutral-950 dark:text-white">
                               MODEL CRASH KEY ({linked.topic}):
                             </div>
                             <ul className="list-disc list-inside space-y-0.5">
@@ -210,8 +206,8 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
                     rows={2}
                     value={scratchpad[mod] || ""}
                     onChange={(e) => setScratchpad((p) => ({ ...p, [mod]: e.target.value }))}
-                    placeholder={`Draft outline / headings / formulas for Module ${mod} (${chosenQ.qNo})...`}
-                    className="w-full px-3 py-2 text-xs rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-950"
+                    placeholder={`Draft outline or formulas for Module ${mod} (${chosenQ.qNo})...`}
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black"
                   />
                 </div>
               )}
@@ -220,56 +216,49 @@ export function MockExamView({ subjectCode, papers, questions, attempts, onSaveA
         })}
       </div>
 
-      <div className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Award className="w-7 h-7" />
-          <div>
-            <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">
-              Self-Graded Score
-            </div>
-            <div className="font-mono text-2xl font-bold text-zinc-950 dark:text-zinc-50">
-              {totalScore} / 100
-            </div>
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+            SELF-GRADED TOTAL
           </div>
+          <div className="font-mono text-2xl font-bold mt-0.5">{totalScore} / 100</div>
         </div>
 
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setRevealAnswers((r) => !r)}
-            className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg border border-zinc-300 dark:border-zinc-700 text-xs font-bold"
+            className="cursor-pointer inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full border border-neutral-300 dark:border-neutral-700 text-xs font-semibold"
           >
-            <Eye className="w-4 h-4" />
-            {revealAnswers ? "Hide Model Keys" : "Reveal Model Keys"}
+            <Eye className="w-3.5 h-3.5" />
+            {revealAnswers ? "Hide Keys" : "Reveal Model Keys"}
           </button>
           <button
             onClick={handleFinish}
-            className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-950 dark:hover:bg-zinc-200 text-xs font-bold"
+            className="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-neutral-950 text-white dark:bg-white dark:text-black text-xs font-semibold"
           >
-            <CheckCircle2 className="w-4 h-4" /> Save Mock Attempt
+            <CheckCircle2 className="w-3.5 h-3.5" /> Save Attempt
           </button>
         </div>
       </div>
 
       {attempts.length > 0 && (
-        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-5">
-          <h4 className="text-xs font-mono font-bold uppercase tracking-widest text-zinc-500 mb-3">
-            Saved Mock Attempts
-          </h4>
-          <div className="space-y-2">
-            {attempts.map((a) => (
-              <div
-                key={a.id}
-                className="flex items-center justify-between text-xs p-3 rounded-lg bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800"
-              >
-                <div>
-                  <span className="font-mono font-bold">{a.subjectCode}</span> · {a.paperId}
-                </div>
-                <div className="font-mono font-bold">
-                  {a.selfScore}/{a.maxScore} · {Math.round(a.durationSec / 60)}m
-                </div>
-              </div>
-            ))}
+        <div className="space-y-2">
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+            SAVED ATTEMPTS
           </div>
+          {attempts.map((a) => (
+            <div
+              key={a.id}
+              className="flex items-center justify-between text-xs p-3 rounded-lg border border-neutral-200 dark:border-neutral-800"
+            >
+              <div>
+                <span className="font-mono font-bold">{a.subjectCode}</span> · {a.paperId}
+              </div>
+              <div className="font-mono font-bold">
+                {a.selfScore}/{a.maxScore} · {Math.round(a.durationSec / 60)}m
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>

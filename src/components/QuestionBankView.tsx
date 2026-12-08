@@ -1,16 +1,14 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   Bookmark,
-  BookOpen,
-  ChevronDown,
-  ChevronUp,
-  ClipboardList,
-  Code2,
+  ChevronLeft,
+  ChevronRight,
   Search,
   Star,
-  Zap,
 } from "lucide-react";
 import {
   ModuleInfo,
@@ -39,25 +37,6 @@ const STATUS_LABELS: Record<StudyStatus, string> = {
   completed: "Completed",
 };
 
-const PRIORITY_STYLE: Record<PriorityTier, { label: string; cls: string }> = {
-  "4-of-4": {
-    label: "4/4 PAPERS",
-    cls: "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-50 dark:text-zinc-950 dark:border-zinc-50",
-  },
-  "3-of-4": {
-    label: "3/4 PAPERS",
-    cls: "bg-zinc-200 text-zinc-950 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-100 dark:border-zinc-700",
-  },
-  "2-of-4": {
-    label: "2/4 PAPERS",
-    cls: "bg-white text-zinc-700 border-zinc-300 dark:bg-zinc-950 dark:text-zinc-300 dark:border-zinc-700",
-  },
-  "1-of-4": {
-    label: "1/4 PAPER",
-    cls: "bg-white text-zinc-500 border-zinc-200 dark:bg-zinc-950 dark:text-zinc-500 dark:border-zinc-800",
-  },
-};
-
 export function QuestionBankView({
   modules,
   questions,
@@ -68,432 +47,431 @@ export function QuestionBankView({
 }: Props) {
   const [moduleFilter, setModuleFilter] = useState<number | "all">("all");
   const [priorityFilter, setPriorityFilter] = useState<PriorityTier | "all">("all");
-  const [statusFilter, setStatusFilter] = useState<StudyStatus | "bookmarked" | "all">("all");
+  const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
   const [search, setSearch] = useState("");
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() =>
-    focusedQuestionId ? { [focusedQuestionId]: true } : {}
-  );
-  const [activeTabById, setActiveTabById] = useState<Record<string, "crash" | "full" | "tracker">>({});
-
-  useEffect(() => {
-    if (focusedQuestionId) {
-      const el = document.getElementById(`q-card-${focusedQuestionId}`);
-      if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
-      onClearFocusedQuestion();
-    }
-  }, [focusedQuestionId, onClearFocusedQuestion]);
+  const [activeQuestionId, setActiveQuestionId] = useState<string | null>(focusedQuestionId);
+  const [readerTab, setReaderTab] = useState<"crash" | "full" | "notes">("crash");
 
   const filtered = useMemo(() => {
     return questions.filter((q) => {
       if (moduleFilter !== "all" && q.module !== moduleFilter) return false;
       if (priorityFilter !== "all" && q.priority !== priorityFilter) return false;
-      const prog = progressMap[q.id];
-      if (statusFilter === "bookmarked" && !prog?.bookmarked) return false;
-      if (statusFilter !== "all" && statusFilter !== "bookmarked") {
-        const st = prog?.status ?? "not-started";
-        if (st !== statusFilter) return false;
-      }
+      if (bookmarkedOnly && !progressMap[q.id]?.bookmarked) return false;
       if (search.trim()) {
         const needle = search.toLowerCase();
-        const hay = `${q.id} ${q.topic} ${q.question} ${q.whyImportant}`.toLowerCase();
+        const hay = `${q.id} ${q.topic} ${q.question}`.toLowerCase();
         if (!hay.includes(needle)) return false;
       }
       return true;
     });
-  }, [questions, moduleFilter, priorityFilter, statusFilter, search, progressMap]);
+  }, [questions, moduleFilter, priorityFilter, bookmarkedOnly, search, progressMap]);
 
-  const toggleExpand = (id: string) => {
-    setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  const activeQuestion = useMemo(() => {
+    const targetId = activeQuestionId || focusedQuestionId;
+    if (!targetId) return null;
+    return questions.find((q) => q.id === targetId) || null;
+  }, [activeQuestionId, focusedQuestionId, questions]);
 
-  return (
-    <div className="space-y-5">
-      {/* Filter Toolbar */}
-      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-3">
-        <div className="flex flex-col md:flex-row gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search topic, question, LeNet, LSTM, Straw-Man, AdaDelta..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 focus:outline-none focus:border-zinc-900 dark:focus:border-zinc-100"
-            />
+  // DISTRACTION-FREE READER VIEW (When a question is open)
+  if (activeQuestion) {
+    const idxInList = filtered.findIndex((q) => q.id === activeQuestion.id);
+    const listToStep = idxInList !== -1 ? filtered : questions;
+    const stepIdx = listToStep.findIndex((q) => q.id === activeQuestion.id);
+    const prevQ = stepIdx > 0 ? listToStep[stepIdx - 1] : null;
+    const nextQ = stepIdx < listToStep.length - 1 ? listToStep[stepIdx + 1] : null;
+
+    const prog: QuestionProgress = progressMap[activeQuestion.id] || {
+      status: "not-started",
+      confidence: 0,
+      bookmarked: false,
+      notes: "",
+      lastStudiedAt: null,
+      nextRevisionAt: null,
+    };
+
+    return (
+      <div className="max-w-3xl mx-auto space-y-8 py-2">
+        {/* Top Reader Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
+          <button
+            onClick={() => {
+              setActiveQuestionId(null);
+              onClearFocusedQuestion();
+            }}
+            className="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> All {questions.length} Questions
+          </button>
+
+          <div className="flex items-center gap-3">
+            <select
+              value={prog.status}
+              onChange={(e) =>
+                onUpdateProgress(activeQuestion.id, {
+                  status: e.target.value as StudyStatus,
+                  lastStudiedAt: new Date().toISOString().slice(0, 10),
+                })
+              }
+              className="cursor-pointer px-2.5 py-1 text-xs font-mono rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black"
+            >
+              {Object.entries(STATUS_LABELS).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex items-center gap-0.5" title="Confidence 1-5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  onClick={() =>
+                    onUpdateProgress(activeQuestion.id, {
+                      confidence: star,
+                      lastStudiedAt: new Date().toISOString().slice(0, 10),
+                    })
+                  }
+                  className="cursor-pointer p-0.5"
+                >
+                  <Star
+                    className={`w-3.5 h-3.5 ${
+                      star <= prog.confidence
+                        ? "fill-neutral-950 text-neutral-950 dark:fill-white dark:text-white"
+                        : "text-neutral-300 dark:text-neutral-700"
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <button
+              onClick={() => onUpdateProgress(activeQuestion.id, { bookmarked: !prog.bookmarked })}
+              className="cursor-pointer p-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800"
+              title="Bookmark"
+            >
+              <Bookmark
+                className={`w-3.5 h-3.5 ${
+                  prog.bookmarked
+                    ? "fill-neutral-950 text-neutral-950 dark:fill-white dark:text-white"
+                    : "text-neutral-400"
+                }`}
+              />
+            </button>
           </div>
-
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value as PriorityTier | "all")}
-            className="cursor-pointer px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950"
-          >
-            <option value="all">All Frequencies</option>
-            <option value="4-of-4">4/4 Papers (Guaranteed)</option>
-            <option value="3-of-4">3/4 Papers (High)</option>
-            <option value="2-of-4">2/4 Papers (Medium)</option>
-            <option value="1-of-4">1/4 Paper</option>
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as StudyStatus | "bookmarked" | "all")}
-            className="cursor-pointer px-3 py-2 text-xs font-medium rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950"
-          >
-            <option value="all">All Statuses</option>
-            <option value="bookmarked">Bookmarked Only</option>
-            <option value="not-started">Not Started</option>
-            <option value="reading">Reading</option>
-            <option value="understood">Understood</option>
-            <option value="need-revision">Need Revision</option>
-            <option value="can-write">Can Write Without Notes</option>
-            <option value="completed">Completed</option>
-          </select>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        {/* Question Header */}
+        <div className="space-y-3">
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+            MODULE {activeQuestion.module} · {activeQuestion.crossPaperCount}/{activeQuestion.totalPapersInDataset} PAPERS · {activeQuestion.marksRange} MARKS
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-snug">
+            {activeQuestion.question}
+          </h1>
+          <p className="text-xs text-neutral-500">
+            {activeQuestion.whyImportant}{" "}
+            <span className="font-mono">
+              ({activeQuestion.appearances.map((a) => `${a.exam} ${a.questionNumbers.join(",")}`).join(" · ")})
+            </span>
+          </p>
+        </div>
+
+        {/* Clean 3-Mode Answer Switcher */}
+        <div className="flex gap-6 border-b border-neutral-200 dark:border-neutral-800">
+          {[
+            { id: "crash", label: "5h Crash Points & Diagram" },
+            { id: "full", label: "Full 10-Mark Exam Answer" },
+            { id: "notes", label: "My Notes & Revision" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setReaderTab(t.id as "crash" | "full" | "notes")}
+              className={`cursor-pointer pb-3 text-xs font-semibold border-b-2 transition ${
+                readerTab === t.id
+                  ? "border-neutral-950 text-neutral-950 dark:border-white dark:text-white"
+                  : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Reader Body */}
+        {readerTab === "crash" && (
+          <div className="space-y-6">
+            {activeQuestion.crashFormula && (
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 px-5 py-3.5 font-mono text-xs overflow-x-auto">
+                <span className="text-neutral-500 mr-3">KEY FORMULA</span>
+                {activeQuestion.crashFormula}
+              </div>
+            )}
+
+            <ul className="space-y-3">
+              {activeQuestion.crashBullets.map((b, i) => (
+                <li key={i} className="flex items-start gap-3 text-sm sm:text-base leading-relaxed text-neutral-800 dark:text-neutral-200">
+                  <span className="font-mono text-xs text-neutral-400 mt-1 shrink-0">
+                    {String(i + 1).padStart(2, "0")}.
+                  </span>
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+
+            {activeQuestion.diagramId && (
+              <div className="space-y-2 pt-2">
+                <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+                  MUST-DRAW EXAM DIAGRAM
+                </div>
+                <DiagramRenderer diagramId={activeQuestion.diagramId} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {readerTab === "full" && (
+          <div className="space-y-6 text-sm sm:text-base leading-relaxed text-neutral-800 dark:text-neutral-200">
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-2">
+              <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                01. DEFINITION
+              </div>
+              <p>{activeQuestion.fullAnswer.definition}</p>
+            </div>
+
+            {activeQuestion.diagramId && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                  02. DIAGRAM
+                </div>
+                <DiagramRenderer diagramId={activeQuestion.diagramId} />
+              </div>
+            )}
+
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-2.5">
+              <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                03. STEP-BY-STEP WORKING
+              </div>
+              {activeQuestion.fullAnswer.workingSteps.map((step, i) => (
+                <p key={i} className="text-sm leading-relaxed">{step}</p>
+              ))}
+            </div>
+
+            {activeQuestion.fullAnswer.mathOrCode && (
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-950 text-neutral-100 p-5 overflow-x-auto">
+                <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-400 mb-3">
+                  CODE / EQUATIONS
+                </div>
+                <pre className="font-mono text-xs leading-relaxed whitespace-pre">
+                  {activeQuestion.fullAnswer.mathOrCode}
+                </pre>
+              </div>
+            )}
+
+            {activeQuestion.fullAnswer.comparisonTable && (
+              <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-neutral-100 dark:bg-neutral-900">
+                    <tr>
+                      {activeQuestion.fullAnswer.comparisonTable.headers.map((h, i) => (
+                        <th key={i} className="px-4 py-2.5 font-semibold">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+                    {activeQuestion.fullAnswer.comparisonTable.rows.map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx} className="px-4 py-2.5">
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-2">
+              <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                APPLICATIONS & LIMITATIONS
+              </div>
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                {activeQuestion.fullAnswer.applicationsAndLimits.map((item, idx) => (
+                  <li key={idx}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        )}
+
+        {readerTab === "notes" && (
+          <div className="space-y-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
+            <div>
+              <label className="block text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 mb-2">
+                NEXT REVISION DATE
+              </label>
+              <input
+                type="date"
+                value={prog.nextRevisionAt || ""}
+                onChange={(e) =>
+                  onUpdateProgress(activeQuestion.id, { nextRevisionAt: e.target.value || null })
+                }
+                className="px-3 py-2 text-sm rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 mb-2">
+                PERSONAL MEMORY TRIGGERS
+              </label>
+              <textarea
+                rows={5}
+                value={prog.notes}
+                onChange={(e) => onUpdateProgress(activeQuestion.id, { notes: e.target.value })}
+                placeholder="Write mnemonics, diagram checkpoints, or textbook page numbers..."
+                className="w-full px-3 py-2.5 text-sm rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Prev / Next Question Navigation */}
+        <div className="pt-6 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
           <button
-            onClick={() => setModuleFilter("all")}
-            className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition ${
-              moduleFilter === "all"
-                ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
-                : "border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400"
-            }`}
+            onClick={() => prevQ && setActiveQuestionId(prevQ.id)}
+            disabled={!prevQ}
+            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-2 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
           >
-            ALL ({questions.length})
+            <ChevronLeft className="w-4 h-4" /> {prevQ ? prevQ.topic.slice(0, 32) : "Start"}
           </button>
-          {modules.map((m) => {
-            const count = questions.filter((q) => q.module === m.id).length;
-            return (
-              <button
-                key={m.id}
-                onClick={() => setModuleFilter(m.id)}
-                className={`cursor-pointer px-3 py-1.5 rounded-lg text-xs font-medium transition ${
-                  moduleFilter === m.id
-                    ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
-                    : "border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400"
-                }`}
-              >
-                M{m.id}: {m.shortTitle} ({count})
-              </button>
-            );
-          })}
-          <span className="ml-auto text-xs font-mono text-zinc-500">
-            {filtered.length} shown
-          </span>
+          <button
+            onClick={() => nextQ && setActiveQuestionId(nextQ.id)}
+            disabled={!nextQ}
+            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-2 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
+          >
+            {nextQ ? nextQ.topic.slice(0, 32) : "End"} <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // CLEAN QUESTION INDEX LIST
+  return (
+    <div className="max-w-4xl mx-auto space-y-6 py-2">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+            QUESTION BANK · SORTED BY EXAM FREQUENCY
+          </div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight mt-1">
+            {questions.length} Verified Topics
+          </h1>
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-2.5" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search LeNet, LSTM, Bandits..."
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black"
+          />
         </div>
       </div>
 
-      {/* Question Cards */}
-      <div className="space-y-3">
+      {/* Minimal Text Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-neutral-200 dark:border-neutral-800 text-xs">
+        <button
+          onClick={() => setModuleFilter("all")}
+          className={`cursor-pointer px-2.5 py-1 rounded-md font-mono transition ${
+            moduleFilter === "all"
+              ? "bg-neutral-950 text-white dark:bg-white dark:text-black font-semibold"
+              : "text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+          }`}
+        >
+          All
+        </button>
+        {modules.map((m) => (
+          <button
+            key={m.id}
+            onClick={() => setModuleFilter(m.id)}
+            className={`cursor-pointer px-2.5 py-1 rounded-md font-mono transition ${
+              moduleFilter === m.id
+                ? "bg-neutral-950 text-white dark:bg-white dark:text-black font-semibold"
+                : "text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+            }`}
+          >
+            M{m.id}
+          </button>
+        ))}
+
+        <span className="text-neutral-300 dark:text-neutral-700">|</span>
+
+        <button
+          onClick={() => setPriorityFilter((p) => (p === "4-of-4" ? "all" : "4-of-4"))}
+          className={`cursor-pointer px-2.5 py-1 rounded-md font-mono transition ${
+            priorityFilter === "4-of-4"
+              ? "bg-neutral-950 text-white dark:bg-white dark:text-black font-semibold"
+              : "text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+          }`}
+        >
+          4/4 Only
+        </button>
+
+        <button
+          onClick={() => setBookmarkedOnly((b) => !b)}
+          className={`cursor-pointer px-2.5 py-1 rounded-md font-mono transition ${
+            bookmarkedOnly
+              ? "bg-neutral-950 text-white dark:bg-white dark:text-black font-semibold"
+              : "text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
+          }`}
+        >
+          Saved
+        </button>
+      </div>
+
+      {/* Ultra-Clean List */}
+      <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-b border-neutral-200 dark:border-neutral-800">
         {filtered.map((q) => {
-          const prog: QuestionProgress = progressMap[q.id] || {
-            status: "not-started",
-            confidence: 0,
-            bookmarked: false,
-            notes: "",
-            lastStudiedAt: null,
-            nextRevisionAt: null,
-          };
-          const isExpanded = Boolean(expandedIds[q.id]);
-          const activeTab = activeTabById[q.id] || "crash";
-          const prio = PRIORITY_STYLE[q.priority];
-
+          const prog = progressMap[q.id];
+          const isFour = q.priority === "4-of-4";
           return (
-            <div
+            <button
               key={q.id}
-              id={`q-card-${q.id}`}
-              className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden transition"
+              onClick={() => setActiveQuestionId(q.id)}
+              className="cursor-pointer w-full py-5 flex items-center justify-between gap-4 text-left group hover:opacity-80 transition"
             >
-              <div className="p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded border border-zinc-300 dark:border-zinc-700">
-                      M{q.module}
-                    </span>
-                    <span className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded border ${prio.cls}`}>
-                      {prio.label}
-                    </span>
-                    <span className="font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
-                      {q.marksRange}M
-                    </span>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                      {STATUS_LABELS[prog.status]}
-                    </span>
+              <div className="flex items-start gap-4 min-w-0">
+                <span
+                  className={`shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded border mt-0.5 ${
+                    isFour
+                      ? "bg-neutral-950 text-white border-neutral-950 dark:bg-white dark:text-black dark:border-white"
+                      : "border-neutral-300 dark:border-neutral-700 text-neutral-500"
+                  }`}
+                >
+                  {q.crossPaperCount}/{q.totalPapersInDataset}
+                </span>
+
+                <div className="min-w-0 space-y-1">
+                  <div className="text-xs font-mono text-neutral-500">
+                    Module {q.module} · {q.marksRange}M
+                    {prog?.status && prog.status !== "not-started" ? ` · ${STATUS_LABELS[prog.status]}` : ""}
                   </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-0.5" title="Self-confidence rating">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          onClick={() =>
-                            onUpdateProgress(q.id, {
-                              confidence: star,
-                              lastStudiedAt: new Date().toISOString().slice(0, 10),
-                            })
-                          }
-                          className="cursor-pointer p-0.5"
-                        >
-                          <Star
-                            className={`w-3.5 h-3.5 ${
-                              star <= prog.confidence
-                                ? "fill-zinc-950 text-zinc-950 dark:fill-zinc-50 dark:text-zinc-50"
-                                : "text-zinc-300 dark:text-zinc-700"
-                            }`}
-                          />
-                        </button>
-                      ))}
-                    </div>
-
-                    <button
-                      onClick={() => onUpdateProgress(q.id, { bookmarked: !prog.bookmarked })}
-                      className="cursor-pointer p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                      title="Bookmark for last-minute revision"
-                    >
-                      <Bookmark
-                        className={`w-4 h-4 ${
-                          prog.bookmarked
-                            ? "fill-zinc-950 text-zinc-950 dark:fill-zinc-50 dark:text-zinc-50"
-                            : "text-zinc-400"
-                        }`}
-                      />
-                    </button>
+                  <div className="font-semibold text-base text-neutral-950 dark:text-neutral-50 leading-snug">
+                    {q.topic}
                   </div>
-                </div>
-
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                  <div className="space-y-1.5 flex-1">
-                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                      {q.topic}
-                    </div>
-                    <h3 className="text-base font-bold text-zinc-950 dark:text-zinc-50 leading-snug">
-                      {q.question}
-                    </h3>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      <span className="font-semibold text-zinc-700 dark:text-zinc-300">Evidence:</span>{" "}
-                      {q.whyImportant}{" "}
-                      <span className="font-mono">
-                        ({q.appearances.map((a) => `${a.exam} ${a.questionNumbers.join(",")}`).join(" · ")})
-                      </span>
-                    </p>
+                  <div className="text-xs text-neutral-500 line-clamp-1">
+                    {q.question}
                   </div>
-
-                  <button
-                    onClick={() => toggleExpand(q.id)}
-                    className={`cursor-pointer shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold border transition ${
-                      isExpanded
-                        ? "bg-zinc-950 text-white border-zinc-950 dark:bg-zinc-50 dark:text-zinc-950 dark:border-zinc-50"
-                        : "border-zinc-300 dark:border-zinc-700 hover:border-zinc-900 dark:hover:border-zinc-200"
-                    }`}
-                  >
-                    {isExpanded ? "Hide Answer" : "Study Answer"}
-                    {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
                 </div>
               </div>
 
-              {isExpanded && (
-                <div className="border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950 p-5 space-y-4">
-                  <div className="flex flex-wrap gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
-                    <button
-                      onClick={() => setActiveTabById((p) => ({ ...p, [q.id]: "crash" }))}
-                      className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        activeTab === "crash"
-                          ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
-                          : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"
-                      }`}
-                    >
-                      <Zap className="w-3.5 h-3.5" /> 5h Crash Bullets & Diagram
-                    </button>
-                    <button
-                      onClick={() => setActiveTabById((p) => ({ ...p, [q.id]: "full" }))}
-                      className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        activeTab === "full"
-                          ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
-                          : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"
-                      }`}
-                    >
-                      <BookOpen className="w-3.5 h-3.5" /> Full 10-Mark Answer
-                    </button>
-                    <button
-                      onClick={() => setActiveTabById((p) => ({ ...p, [q.id]: "tracker" }))}
-                      className={`cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
-                        activeTab === "tracker"
-                          ? "bg-zinc-950 text-white dark:bg-zinc-50 dark:text-zinc-950"
-                          : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800"
-                      }`}
-                    >
-                      <ClipboardList className="w-3.5 h-3.5" /> Status & Notes
-                    </button>
-                  </div>
-
-                  {activeTab === "crash" && (
-                    <div className="space-y-4">
-                      {q.crashFormula && (
-                        <div className="rounded-lg bg-zinc-950 text-zinc-100 border border-zinc-800 px-4 py-2.5 font-mono text-xs overflow-x-auto">
-                          <span className="text-zinc-400 mr-2">FORMULA:</span>
-                          {q.crashFormula}
-                        </div>
-                      )}
-                      <ul className="space-y-2">
-                        {q.crashBullets.map((b, i) => (
-                          <li key={i} className="flex items-start gap-2.5 text-sm text-zinc-800 dark:text-zinc-200">
-                            <span className="font-mono text-xs text-zinc-400 mt-0.5 shrink-0">
-                              {String(i + 1).padStart(2, "0")}.
-                            </span>
-                            <span>{b}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      {q.diagramId && (
-                        <div>
-                          <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-2">
-                            Exam Diagram
-                          </div>
-                          <DiagramRenderer diagramId={q.diagramId} />
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {activeTab === "full" && (
-                    <div className="space-y-4 text-sm text-zinc-800 dark:text-zinc-200">
-                      <div className="rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4">
-                        <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-1">
-                          1. Definition & Core Concept
-                        </div>
-                        <p className="leading-relaxed">{q.fullAnswer.definition}</p>
-                      </div>
-
-                      {q.diagramId && (
-                        <div>
-                          <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-2">
-                            2. Architecture / Block Diagram
-                          </div>
-                          <DiagramRenderer diagramId={q.diagramId} />
-                        </div>
-                      )}
-
-                      <div className="rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4">
-                        <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-2">
-                          3. Step-by-Step Working
-                        </div>
-                        <div className="space-y-2 leading-relaxed">
-                          {q.fullAnswer.workingSteps.map((step, i) => (
-                            <p key={i}>{step}</p>
-                          ))}
-                        </div>
-                      </div>
-
-                      {q.fullAnswer.mathOrCode && (
-                        <div className="rounded-lg bg-zinc-950 text-zinc-100 border border-zinc-800 p-4 overflow-x-auto">
-                          <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-400 mb-2">
-                            <Code2 className="w-4 h-4" /> Code / Equations
-                          </div>
-                          <pre className="font-mono text-xs leading-relaxed whitespace-pre">
-                            {q.fullAnswer.mathOrCode}
-                          </pre>
-                        </div>
-                      )}
-
-                      {q.fullAnswer.comparisonTable && (
-                        <div className="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-800">
-                          <table className="w-full text-xs text-left">
-                            <thead className="bg-zinc-100 dark:bg-zinc-900">
-                              <tr>
-                                {q.fullAnswer.comparisonTable.headers.map((h, i) => (
-                                  <th key={i} className="px-3 py-2 font-bold">
-                                    {h}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 bg-white dark:bg-zinc-950">
-                              {q.fullAnswer.comparisonTable.rows.map((row, rIdx) => (
-                                <tr key={rIdx}>
-                                  {row.map((cell, cIdx) => (
-                                    <td key={cIdx} className="px-3 py-2">
-                                      {cell}
-                                    </td>
-                                  ))}
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-
-                      <div className="rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-4">
-                        <div className="text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-1">
-                          Applications & Limitations
-                        </div>
-                        <ul className="list-disc list-inside space-y-1 text-xs">
-                          {q.fullAnswer.applicationsAndLimits.map((item, idx) => (
-                            <li key={idx}>{item}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-                  )}
-
-                  {activeTab === "tracker" && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-3">
-                        <div>
-                          <label className="block text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-1">
-                            Study Status
-                          </label>
-                          <select
-                            value={prog.status}
-                            onChange={(e) =>
-                              onUpdateProgress(q.id, {
-                                status: e.target.value as StudyStatus,
-                                lastStudiedAt: new Date().toISOString().slice(0, 10),
-                              })
-                            }
-                            className="cursor-pointer w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
-                          >
-                            {Object.entries(STATUS_LABELS).map(([k, v]) => (
-                              <option key={k} value={k}>
-                                {v}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-1">
-                            Next Revision Date
-                          </label>
-                          <input
-                            type="date"
-                            value={prog.nextRevisionAt || ""}
-                            onChange={(e) =>
-                              onUpdateProgress(q.id, { nextRevisionAt: e.target.value || null })
-                            }
-                            className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-mono font-bold uppercase tracking-widest text-zinc-500 mb-1">
-                          Personal Memory Triggers / Notes
-                        </label>
-                        <textarea
-                          rows={4}
-                          value={prog.notes}
-                          onChange={(e) => onUpdateProgress(q.id, { notes: e.target.value })}
-                          placeholder="Mnemonics, diagram reminders, textbook page refs..."
-                          className="w-full px-3 py-2 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+              <ArrowRight className="w-4 h-4 text-neutral-400 group-hover:text-neutral-950 dark:group-hover:text-white shrink-0 transition" />
+            </button>
           );
         })}
       </div>
