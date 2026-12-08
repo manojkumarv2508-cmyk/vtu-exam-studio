@@ -102,7 +102,7 @@ export function QuestionBankView({
     const tb = activeQuestion.textbookSource;
 
     return (
-      <div className="w-full space-y-8 py-2">
+      <div className="max-w-3xl mx-auto space-y-8 py-2">
         {/* Top Reader Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
           {returnToSprint && onBackToSprint ? (
@@ -493,7 +493,7 @@ export function QuestionBankView({
 
   // CLEAN QUESTION INDEX LIST
   return (
-    <div className="w-full space-y-6 py-2">
+    <div className="max-w-4xl mx-auto space-y-6 py-2">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">

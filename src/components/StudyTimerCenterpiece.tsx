@@ -84,7 +84,7 @@ export function StudyTimerCenterpiece({
   ).length;
 
   return (
-    <div className="w-full space-y-12 py-4">
+    <div className="max-w-3xl mx-auto space-y-12 py-4">
       <section className="space-y-6">
         <div className="flex items-center justify-between gap-4">
           <span className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
