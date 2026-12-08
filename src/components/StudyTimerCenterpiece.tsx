@@ -42,9 +42,9 @@ export function formatHMS(totalSeconds: number): string {
 }
 
 const PLAN_OPTIONS: Array<{ id: PlanId; label: string; sub: string }> = [
-  { id: "5h", label: "5 Hours", sub: "Pass Survival" },
-  { id: "12h", label: "12 Hours", sub: "40–60 Target" },
-  { id: "24h", label: "24 Hours", sub: "80+ Mastery" },
+  { id: "5h", label: "5 Hours", sub: "35+ Pass Lock" },
+  { id: "12h", label: "12 Hours", sub: "50–60 Target" },
+  { id: "24h", label: "24 Hours", sub: "90+ Mastery" },
 ];
 
 export function StudyTimerCenterpiece({

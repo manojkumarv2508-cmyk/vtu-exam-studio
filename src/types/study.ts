@@ -6,7 +6,7 @@ export type StudyStatus =
   | "can-write"
   | "completed";
 
-export type PriorityTier = "4-of-4" | "3-of-4" | "2-of-4" | "1-of-4";
+export type PriorityTier = "4-of-4" | "3-of-4" | "2-of-4" | "1-of-4" | "syllabus";
 
 export type PlanId = "5h" | "12h" | "24h";
 

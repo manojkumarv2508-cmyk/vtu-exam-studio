@@ -189,7 +189,11 @@ export function QuestionBankView({
         <div className="space-y-3">
           <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500 flex flex-wrap items-center gap-x-2 gap-y-1">
             <span>
-              MODULE {activeQuestion.module} · {activeQuestion.crossPaperCount}/{activeQuestion.totalPapersInDataset} PAPERS · {activeQuestion.marksRange} MARKS
+              MODULE {activeQuestion.module} ·{" "}
+              {activeQuestion.priority === "syllabus"
+                ? "TEXTBOOK SYLLABUS COVERAGE"
+                : `${activeQuestion.crossPaperCount}/${activeQuestion.totalPapersInDataset} PAPERS`}{" "}
+              · {activeQuestion.marksRange} MARKS
             </span>
             {tb && (
               <span className="text-neutral-950 dark:text-white font-semibold">
@@ -201,10 +205,15 @@ export function QuestionBankView({
             {activeQuestion.question}
           </h1>
           <p className="text-xs text-neutral-500">
-            {activeQuestion.whyImportant}{" "}
-            <span className="font-mono">
-              ({activeQuestion.appearances.map((a) => `${a.exam} ${a.questionNumbers.join(",")}`).join(" · ")})
-            </span>
+            {activeQuestion.whyImportant}
+            {activeQuestion.appearances.length > 0 && (
+              <>
+                {" "}
+                <span className="font-mono">
+                  ({activeQuestion.appearances.map((a) => `${a.exam} ${a.questionNumbers.join(",")}`).join(" · ")})
+                </span>
+              </>
+            )}
           </p>
 
           {tb && (
@@ -588,7 +597,7 @@ export function QuestionBankView({
                       : "border-neutral-300 dark:border-neutral-700 text-neutral-500"
                   }`}
                 >
-                  {q.crossPaperCount}/{q.totalPapersInDataset}
+                  {q.priority === "syllabus" ? "SYLL" : `${q.crossPaperCount}/${q.totalPapersInDataset}`}
                 </span>
 
                 <div className="min-w-0 space-y-1">
