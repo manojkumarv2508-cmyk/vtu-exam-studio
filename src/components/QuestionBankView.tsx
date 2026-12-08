@@ -362,13 +362,30 @@ export function QuestionBankView({
               </div>
             )}
 
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-2.5">
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 space-y-4">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
-                03. STEP-BY-STEP WORKING
+                03. DETAILED TEXTBOOK THEORY (EXAM-WRITEABLE 10-MARK ANSWER)
               </div>
-              {activeQuestion.fullAnswer.workingSteps.map((step, i) => (
-                <p key={i} className="text-sm leading-relaxed">{step}</p>
-              ))}
+              <div className="space-y-3.5">
+                {activeQuestion.fullAnswer.workingSteps.map((step, i) => {
+                  const colonIdx = step.indexOf(":");
+                  const hasLead = colonIdx > 0 && colonIdx < 68;
+                  return (
+                    <p key={i} className="text-sm sm:text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">
+                      {hasLead ? (
+                        <>
+                          <strong className="font-semibold text-neutral-950 dark:text-white">
+                            {step.slice(0, colonIdx + 1)}
+                          </strong>
+                          {step.slice(colonIdx + 1)}
+                        </>
+                      ) : (
+                        step
+                      )}
+                    </p>
+                  );
+                })}
+              </div>
             </div>
 
             {activeQuestion.fullAnswer.mathOrCode && (

@@ -34,26 +34,29 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     ],
     fullAnswer: {
       definition:
-        "Machine Learning algorithms build mathematical models from sample data to make predictions without explicit rule programming. Shallow architectures typically contain 0–2 nonlinear transformations and rely on human-engineered features, whereas Deep Learning uses multi-layer neural networks to automatically learn hierarchical feature representations directly from raw input.",
+        "Machine Learning systems—whether shallow or deep—learn from raw experience data to extract useful patterns for decision-making instead of relying on hard-coded rules. Shallow architectures (such as logistic regression, decision trees, or kernel SVMs) focus on only one or two layers of representation and depend on human domain experts to hand-design feature vectors. Deep Learning refers to neural architectures with many stacked hidden layers (tens to hundreds) that discover hierarchical, increasingly abstract representations automatically from raw inputs such as pixels, audio waveforms, or text.",
       workingSteps: [
-        "1. Conventional (Shallow) ML Pipeline: Raw input (e.g., image) → Domain expert designs hand-crafted features (SIFT, HOG, TF-IDF) → Shallow classifier (SVM, Random Forest) maps features to label.",
-        "2. Deep Learning Pipeline: Raw input enters Layer 1 (detects simple edges/gradients) → Layer 2 combines edges into corners/contours → Deeper layers combine parts into objects → Output layer predicts class probabilities.",
-        "3. Representation Learning Advantage: If a task changes or raw data is unstructured (vision, speech, NLP), hand-crafting features breaks down; DL discovers optimal representations jointly with the classifier via backpropagation.",
-        "4. Data & Compute Trade-off: Shallow models perform well on small tabular datasets with low compute; DL shines with large labeled/unlabeled datasets and GPU/TPU parallelism.",
+        "1. Conventional (Shallow) Machine Learning Pipeline (PDF pp. 2–3, Fig. 1.1a): For decades, building a pattern recognition system required considerable domain expertise and careful manual engineering to design a feature extractor that converts raw data (e.g., pixel intensities) into an internal feature vector. A shallow classifier (SVM, Decision Tree, or 1-layer neural network) then classifies these hand-crafted features. Shallow models work well on structured/tabular tasks, but struggle with complex raw sensory problems like image analysis or natural language understanding.",
+        "2. Deep Learning Pipeline — Hierarchical Feature Learning (PDF pp. 2–4, Fig. 1.1b): Deep learning feeds raw data (such as image pixel values) directly into stacked hidden layers without manual feature engineering. The lower layers detect simple local primitives such as edges; middle layers combine edges to define corners (where edges intersect) and contours (object outlines); higher layers combine corners and contours into abstract object parts; finally, the output layer uses all learned features to classify the image.",
+        "3. Multistage Information Distillation (PDF pp. 5–6, Fig. 1.3–1.4): A deep network acts as a multistage distillation operation in which each successive layer applies learned filters to transform its input into representations that are increasingly different from the raw input and increasingly informative for the target classification task (illustrated by digit recognition in Fig. 1.3 and layer representations in Fig. 1.4).",
+        "4. Relationship Between AI, ML & Deep Learning (PDF p. 4, Fig. 1.2): Artificial Intelligence is the broad field of intelligent machines; Machine Learning is the subfield that learns patterns from data; Deep Learning is the specialized subfield of ML built on multi-layer representation learning.",
+        "5. Inspiration vs Literal Brain Model (PDF p. 5): Although deep networks draw loose inspiration from neuroscience, they are not literal biological brain simulations—their components arise from mathematical representation learning, empirical exploration, and theory.",
+        "6. Two Historical Catalysts for Deep Learning's Rise (PDF pp. 4–5): Although deep architectures existed since the 1980s, early adoption stalled due to small datasets and slow computers. Deep learning re-emerged through (i) vastly improved computational resources (GPUs and distributed training over huge datasets) and (ii) automatic end-to-end feature extraction.",
+        "7. Data, Depth & Domain-Oblivious Trade-off (PDF pp. 4, 8): Conventional ML performs strongly when datasets are small and CPU budgets are tight, whereas deep learning excels when large data volumes exist and exhibits 'domain-obliviousness'—the same generic stacked architecture adapts across vision, speech, and language with minimal domain-specific rewriting.",
       ],
       comparisonTable: {
         headers: ["Dimension", "Conventional / Shallow ML", "Deep Learning"],
         rows: [
-          ["Feature Engineering", "Manual, domain-expert dependent", "Automatic hierarchical representation learning"],
-          ["Depth", "0–2 nonlinear transformation levels", "Many stacked hidden layers (10s to 100s+)"],
-          ["Data Requirement", "Works well on small/medium structured data", "Requires large datasets for high accuracy"],
-          ["Hardware", "Runs efficiently on standard CPU", "Requires GPUs / TPUs for matrix ops"],
-          ["Interpretability", "Higher (feature weights inspectable)", "Lower (black-box distributed representations)"],
+          ["Feature Engineering", "Manual, domain-expert handcrafted extractors", "Automatic hierarchical representation learning from raw data"],
+          ["Model Depth", "1–2 representation/transformation layers", "Tens to hundreds of stacked hidden layers"],
+          ["Information Flow", "Raw Input → Hand-designed Features → Classifier", "Input → Edges → Corners/Contours → Object Parts → Output"],
+          ["Data & Compute", "Effective on small data; runs on standard CPUs", "Needs large datasets; relies on GPUs / distributed compute"],
+          ["Adaptability", "Feature pipeline must be redesigned per domain", "Domain-oblivious generic learning across vision, speech, NLP"],
         ],
       },
       applicationsAndLimits: [
-        "Real-world applications: Image classification, speech recognition, autonomous driving, medical diagnosis, NLP translation.",
-        "Challenges: Large data appetite, high compute cost, hyperparameter tuning, black-box interpretability, overfitting on small data.",
+        "Text-verified Applications (PDF p. 7): Image classification, speech recognition, handwriting transcription, self-driving cars, machine translation, digital assistants, natural language QA, and board games (Go/Chess).",
+        "Key Textbook Limitations (PDF pp. 9–10): Slow/expensive non-convex training on GPUs, heavy dependence on large labeled datasets, difficulty adapting one trained model cleanly to multitask problems without retraining.",
       ],
     },
   },
@@ -91,17 +94,19 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     crashFormula: "W^t = V diag(λ)^t V⁻¹  (λ > 1 explodes; λ < 1 vanishes)",
     fullAnswer: {
       definition:
-        "Training a deep neural network minimizes a highly non-convex, high-dimensional objective function J(θ). Unlike convex optimization, neural network optimization faces geometric pathologies of the loss landscape that stall or destabilize gradient descent.",
+        "Neural network training minimizes a high-dimensional, non-convex cost function J(θ) over millions of parameters. Unlike classical convex optimization where any local minimum is global and gradient norms cleanly shrink to zero, deep neural optimization confronts geometric pathologies of the loss surface (PDF Chapter 8, Section 8.2, pp. 19–29).",
       workingSteps: [
-        "1. Ill-Conditioning of the Hessian (H): When the condition number of H is very large, gradient steps overshoot along steep directions and make negligible progress along shallow valleys. Monitored via gᵀHg vs ||g||².",
-        "2. Local Minima & Non-Identifiability: Weight-space symmetry (swapping hidden units or scaling weights in ReLU) produces infinitely many equivalent local minima. Most local minima in large networks have loss close to the global minimum.",
-        "3. Saddle Points & Flat Regions: In n-dimensional spaces, critical points with ∇J(θ)=0 are exponentially more likely to be saddle points (mixed positive/negative Hessian eigenvalues) than true local minima. SGD escapes saddle points due to gradient noise.",
-        "4. Cliffs & Exploding Gradients: Deep products of large weights produce abrupt steep cliffs; a large gradient step catapults parameters far off the valley. Mitigation: Gradient Clipping (capping ||g|| ≤ threshold).",
-        "5. Vanishing Gradients & Long-Term Dependencies: Backpropagating through depth L or time t multiplies Jacobians repeatedly (W^t). Eigenvalues |λ_i| < 1 vanish exponentially, preventing early layers/timesteps from learning. Mitigation: ReLU, BatchNorm, Residual skip connections, LSTM/GRU.",
-        "6. Inexact Gradients: Mini-batch sampling introduces variance in gradient estimates, requiring decaying learning rates or adaptive optimizers (Momentum, Adam).",
+        "1. Ill-Conditioning of the Hessian Matrix H (PDF Sec. 8.2.1, pp. 19–20): Even convex objectives suffer when the Hessian has both very large and very small eigenvalues. By second-order Taylor expansion, a gradient step −εg adds (−ε gᵀg + ½ ε² gᵀHg) to J(θ). Ill-conditioning occurs when ½ ε² gᵀHg exceeds ε gᵀg, causing even tiny SGD steps to increase cost and forcing learning to slow dramatically despite strong gradient norms (shown in Fig. 8.1).",
+        "2. Local Minima & Model Identifiability (PDF Sec. 8.2.2, pp. 20–22): Models with latent units are non-identifiable due to weight-space symmetry—swapping incoming/outgoing weights between units in a hidden layer gives an identical function, yielding n!^m equivalent local minima across m layers of n units (and α / (1/α) hyperbola rescaling invariance in ReLU networks). Such symmetry minima share the same cost and are benign; however, small networks can harbor spurious high-cost local minima. Empirically in large deep nets, most local minima have near-global low cost. A diagnostic test is plotting ||g||: if ||g|| does not approach zero, the stall is NOT due to a local minimum.",
+        "3. Plateaus, Saddle Points & Flat Regions (PDF Sec. 8.2.3, pp. 22–25, Fig. 8.2): In high-dimensional n-parameter spaces, true critical points (∇J = 0) are exponentially more likely to be saddle points—where Hessian H has a mix of positive eigenvalues (curving upward) and negative eigenvalues (curving downward)—than local minima (all positive eigenvalues, like flipping n heads in a row). High-cost critical points tend to be saddle points while low-cost regions concentrate positive eigenvalues. First-order SGD typically escapes saddle points (Fig. 8.2), whereas unmodified Newton's method actively jumps into saddle points (motivating Saddle-Free Newton).",
+        "4. Cliffs & Exploding Gradients (PDF Sec. 8.2.4, pp. 25–26, Fig. 8.3): Multiplying many large layer weights or recurrent parameters across steps creates sharp nonlinear cliff walls in parameter space. Near a cliff, a steep gradient update can catapult θ wildly off the cliff face, destroying prior learning. Applying the Gradient Clipping heuristic limits the step magnitude while preserving the downhill direction.",
+        "5. Vanishing Gradients & Long-Term Dependencies (PDF Sec. 8.2.5, pp. 26–27): Repeatedly applying the same parameter matrix W across t temporal steps (as in RNNs) scales both states and gradients according to W^t = V diag(λ)^t V⁻¹ (Eq. 8.11). Eigenvalues with |λ_i| > 1 explode exponentially, while eigenvalues with |λ_i| < 1 vanish exponentially toward 0—erasing gradient signals from distant past events. Feedforward networks avoid identical repeated W, whereas RNNs require LSTM/GRU gating or skip paths.",
+        "6. Inexact Gradients (PDF Sec. 8.2.6, pp. 27–28): Practical optimizers almost never observe exact ∇J(θ); minibatch sampling adds variance, and probabilistic models like Boltzmann machines have intractable log-likelihoods requiring Monte Carlo approximations such as Contrastive Divergence.",
+        "7. Poor Local–Global Structure Correspondence (PDF Sec. 8.2.7, pp. 28–30, Fig. 8.4): Even without local minima or saddle points, local steepest descent can follow flat asymptotes (e.g., negative log-likelihood pushing confidence toward ∞) or start on the wrong side of a high-cost 'mountain' (Fig. 8.4), forcing extremely long trajectories unless parameters are well initialized.",
       ],
       applicationsAndLimits: [
-        "Solutions summary: Use ReLU/LeakyReLU, Xavier/He initialization, Batch Normalization, Momentum/Adam, Gradient Clipping, and Skip Connections.",
+        "Mitigation Summary from Chapter 8: Use Gradient Clipping for cliffs, ReLU/skip connections & LSTM/GRU for vanishing gradients, Xavier/He initialization for local–global structure, and Momentum/Adam for ill-conditioned ravines.",
+        "Negative Diagnostic Test (PDF p. 22): Monitor ||g||² and gᵀHg over epochs; persistent large gradients indicate ill-conditioning rather than local-minimum trapping.",
       ],
     },
   },
@@ -136,24 +141,27 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     crashFormula: "θ_ML = arg max_θ Σ_{i=1..m} log p_model(x^(i), y^(i); θ)",
     fullAnswer: {
       definition:
-        "Because machine learning objectives like Maximum Likelihood Estimation (MLE) decompose as an expectation/sum over m training examples, gradient descent can estimate parameter updates from the entire dataset (Batch), a single example (Stochastic), or a small subset of size b (Mini-Batch).",
+        "Unlike pure numerical optimization, machine learning objectives—such as Maximum Likelihood Estimation (MLE)—decompose into an average or expectation over m training examples (PDF Sec. 8.1.3, pp. 14–18). This additive structure allows optimization algorithms to compute unbiased gradient estimates from randomly sampled subsets rather than evaluating the full dataset before every single step.",
       workingSteps: [
-        "1. MLE Decomposition: Maximizing likelihood ∏ p_model(x^(i), y^(i); θ) in log-space yields ∑_{i=1}^m log p_model(x^(i), y^(i); θ) = m · E_{x,y~p_data}[log p_model(x, y; θ)]. Thus an unbiased gradient estimate can be computed using a mini-batch of b examples instead of all m.",
-        "2. Batch Gradient Descent (b = m): Computes exact gradient over all training data. Smooth convergence but slow per step and infeasible for huge datasets.",
-        "3. Stochastic Gradient Descent (b = 1): Updates weights after every single sample. High variance/oscillation helps escape shallow local minima, but cannot leverage vectorized matrix hardware.",
-        "4. Mini-Batch Gradient Descent (typically b = 32 to 256): Balances statistical efficiency and hardware parallelism (GPUs/TPUs).",
-        "5. Factors Influencing Mini-Batch Size: (a) Variance vs Accuracy — standard error drops as 1/√b (diminishing returns beyond a point); (b) Hardware vectorization & memory limits; (c) Powers of 2 alignment (32, 64, 128, 256) for GPU memory coalescing; (d) Regularization effect — small noisy batches generalize better (requiring smaller learning rate).",
+        "1. MLE Sum Decomposition (PDF pp. 14–15, Eq. 8.4–8.6): In log-space, MLE parameter estimation becomes θ_ML = arg max_θ ∑_{i=1}^m log p_model(x^(i), y^(i); θ), equivalent to maximizing empirical expectation J(θ) = E_{x,y~p̂_data}[log p_model(x, y; θ)]. Consequently, the exact gradient ∇_θ J(θ) = E[∇_θ log p_model] can be estimated as an unbiased sample mean ĝ = (1/m') ∑ ∇_θ L(f(x^(i); θ), y^(i)) over a sampled minibatch.",
+        "2. Sublinear Variance Returns & Redundancy (PDF p. 15): The standard error of a mean over n samples is σ/√n. Estimating gradients on 10,000 samples instead of 100 samples costs 100× more compute but shrinks gradient error by only 10× (√100). Moreover, real datasets contain redundancy (similar examples making nearly identical gradient contributions), so rapid noisy updates converge much faster in wall-clock time.",
+        "3. Batch (Deterministic) Gradient Methods (PDF p. 15): Process all m training samples per parameter update. Produces smooth, deterministic steps toward local minima, but is prohibitively slow and memory-intensive on massive datasets.",
+        "4. Stochastic / Online Methods (PDF p. 15): Process a single sample (b = 1) per step. Provides immediate updates with high noise that helps escape shallow basins; 'online' strictly refers to data drawn from a continuous stream without reuse.",
+        "5. Minibatch Stochastic Methods (PDF p. 16): Sample 1 < b < m examples (now commonly called stochastic methods or SGD). Balances gradient accuracy with vectorized hardware throughput.",
+        "6. Six Factors Governing Minibatch Size (PDF Sec. 8.3.1, pp. 16–17): (i) Accuracy vs Compute: larger batches give lower-variance gradients with sublinear returns; (ii) Multicore Utilization: tiny batches underutilize parallel cores, imposing a hardware minimum; (iii) Memory Scaling: parallel activation memory grows linearly with batch size, often setting the upper cap; (iv) Power-of-2 GPU Alignment: GPUs run fastest with power-of-2 sizes (typically 32 to 256, or 16 for huge models); (v) Regularizing Noise Effect: small batches (down to b = 1) inject beneficial noise that reduces generalization error (requiring smaller learning rates & more steps); (vi) Optimizer Sensitivity: first-order gradient methods work well with b ≈ 100, whereas second-order Hessian methods (H⁻¹g) amplify sampling noise due to Hessian conditioning and require b ≈ 10,000.",
+        "7. Importance of Random Shuffling & Epoch Reuse (PDF pp. 17–19): Consecutive samples in raw logs (e.g., multiple blood tests from Patient 1, then Patient 2) are correlated and bias minibatch gradients unless shuffled. Shuffling once before training and partitioning into minibatches avoids severe bias. Only the first epoch computes an unbiased gradient of true generalization error; later epochs reuse samples to drive down training error.",
       ],
       comparisonTable: {
         headers: ["Variant", "Samples / Step", "Convergence Path", "Hardware Parallelism", "Memory Cost"],
         rows: [
-          ["Batch GD", "All m examples", "Smooth, deterministic", "Good, but slow per update", "Very High"],
-          ["Stochastic GD", "1 example", "Noisy, zig-zag", "Poor (no vectorization)", "Minimal"],
-          ["Mini-Batch GD", "b examples (32–256)", "Controlled noise + fast", "Optimal on GPUs/TPUs", "Moderate"],
+          ["Batch GD", "All m examples", "Smooth, deterministic", "Underutilized if dataset exceeds RAM", "Very High"],
+          ["Stochastic GD", "1 example (online)", "Noisy, high-variance", "Poor (cannot vectorize across GPU)", "Minimal"],
+          ["Mini-Batch GD", "b examples (32–256)", "Fast convergence + regularizing noise", "Optimal GPU/TPU matrix utilization", "Moderate (power-of-2)"],
         ],
       },
       applicationsAndLimits: [
-        "Always decay learning rate when using SGD/Mini-batch so noise does not prevent settling near the minimum.",
+        "Second-order optimizers (computing H⁻¹g) amplify small gradient estimation errors when H is poorly conditioned, demanding very large minibatches (~10,000).",
+        "Always shuffle correlated datasets (such as patient records or ordered classes) before constructing minibatches.",
       ],
     },
   },
@@ -189,17 +197,19 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     ],
     fullAnswer: {
       definition:
-        "Deep Learning is a subfield of Machine Learning based on multi-layer artificial neural networks capable of learning hierarchical representations from raw data. Depending on supervision signal availability, learning tasks are categorized as Supervised, Unsupervised, Semi-supervised, or Reinforcement Learning.",
+        "Machine Learning systems begin with raw data and adapt parameters through experience to support decision-making across three primary paradigms (Supervised, Unsupervised, Semi-Supervised / Reinforcement Learning, PDF Sec. 1.1, pp. 1–2). Deep Learning gained dominance after 2007 because multi-layer networks automate feature discovery with superior generalization across massive perceptual datasets (PDF Sec. 1.3–1.5, pp. 5–9).",
       workingSteps: [
-        "1. Supervised Learning: Learns mapping f: X → Y from labeled pairs {(x_i, y_i)}. Examples: Image classification, spam filtering.",
-        "2. Unsupervised Learning: Discovers hidden structure from unlabeled data {x_i}. Examples: Customer segmentation (clustering), anomaly detection, autoencoders.",
-        "3. Semi-Supervised Learning: Combines a small labeled set with a large unlabeled corpus to improve generalization at lower labeling cost.",
-        "4. Why Deep Learning Works Today: (i) Massive datasets (ImageNet, web text); (ii) High-performance GPUs/TPUs; (iii) Better activations (ReLU), normalization (BatchNorm), and residual architectures; (iv) End-to-end representation learning.",
+        "1. Supervised Learning (PDF p. 1): Adapts a system so that for given input data it predicts target output. Training tuples are formatted as (attributes, label), where attributes hold features/inputs and label holds ground-truth targets (supporting both continuous regression and discrete classification). Goal: accurately predict labels for unseen inputs.",
+        "2. Unsupervised Learning (PDF p. 1): Uses input vectors without any target output labels. Major objectives include (a) Clustering (discovering groups of similar items via similarity measures), (b) Density Estimation (determining input data probability distribution), and (c) Visualization (projecting high-dimensional data into 2D/3D views).",
+        "3. Semi-Supervised & Reinforcement Learning (PDF pp. 1–2): Semi-supervised learning splits training samples into labeled and unlabeled parts—using abundant unlabeled data first to learn feature representations before solving the supervised task. When explicit step-by-step errors are absent and only generalized reward signals guide behavior changes, it forms Reinforcement Learning (used in helicopter flight, legged robotics, network routing, factory control).",
+        "4. Why Deep Learning Surpassed Conventional ML (PDF Sec. 1.4, pp. 6–8): Feature choice strongly governs ML success, previously demanding decades of collaboration between domain and ML experts. Deep learning automates feature extraction from raw images/audio/text, harnesses massive labeled/unlabeled corpora + GPU compute, represents complex nonlinear functions flexibly, generalizes well via regularization, and offers domain-oblivious reusability across tasks.",
+        "5. Key Breakthrough Domains Mentioned in Textbook (PDF p. 7): Near-human image classification, speech recognition, handwriting transcription, self-driving cars, digital assistants (Siri, Alexa, Cortana, Google Now), search & ad targeting, customer-service chatbots, natural language QA, and superhuman game playing (Go, Shogi, Chess).",
+        "6. How Deep Learning Trains Internally (PDF Sec. 1.5, pp. 8–9): A network maps inputs to targets via sequences of parameterized weight transformations. Weights start randomly (high loss); a Loss/Objective Function measures error against true targets, and the Backpropagation Optimizer uses this feedback signal to iteratively nudge weights downhill until predictions match targets.",
       ],
       mathOrCode: `import tensorflow as tf
 from tensorflow.keras import layers, models
 
-# Deep Neural Network for Multi-class Classification (e.g., MNIST 28x28)
+# Deep Neural Network for Digit / Multi-Class Classification (e.g., Fig. 1.3 MNIST 28x28)
 model = models.Sequential([
     layers.Flatten(input_shape=(28, 28)),
     layers.Dense(256, activation="relu"),
@@ -208,12 +218,14 @@ model = models.Sequential([
     layers.Dense(10, activation="softmax")
 ])
 
-model.compile(optimizer="adam",
-              loss="sparse_categorical_crossentropy",
-              metrics=["accuracy"])
+model.compile(
+    optimizer="adam",
+    loss="sparse_categorical_crossentropy",
+    metrics=["accuracy"]
+)
 # model.fit(x_train, y_train, epochs=10, batch_size=64, validation_split=0.1)`,
       applicationsAndLimits: [
-        "Applications: Computer vision, machine translation, speech-to-text, medical imaging, recommendation engines.",
+        "Main Challenges (PDF Sec. 1.6, pp. 9–10): High-parameter non-convex optimization is ill-posed; scarce labeled data in niche fields remains hard; retraining/reassessment is required when transferring across distinct tasks.",
       ],
     },
   },
@@ -246,15 +258,19 @@ model.compile(optimizer="adam",
     crashFormula: "J(θ) = E_{(x,y)~p_data}[L(f(x;θ),y)]  vs  Ĵ(θ) = (1/m) Σ L(f(x^(i);θ), y^(i))",
     fullAnswer: {
       definition:
-        "In pure mathematical optimization, minimizing an objective J(θ) is an end in itself. In machine learning, we care about performance on unseen test data (generalization), which we only approximate indirectly by minimizing an empirical training objective.",
+        "Pure mathematical optimization treats minimizing an explicitly known objective J(θ) as its sole goal. In contrast, Machine Learning acts indirectly: we care about a generalization performance measure P defined on the unseen test set (which may also be intractable), so we minimize a different training cost function J(θ) in the hope that reducing J(θ) improves test performance P (PDF Sec. 8.1, pp. 12–13).",
       workingSteps: [
-        "1. True Risk (Expected Risk): J(θ) = E_{(x,y)~p_data}[L(f(x; θ), y)], where L is the per-example loss and p_data is the true data-generating distribution.",
-        "2. Empirical Risk Minimization (ERM): Because p_data is unknown, we replace it with the empirical training distribution p̂_data of m samples: Ĵ(θ) = (1/m) ∑_{i=1}^m L(f(x^(i); θ), y^(i)).",
-        "3. Generalization Gap: Minimizing Ĵ(θ) strictly to zero can memorize training noise (overfitting), increasing true test error J(θ).",
-        "4. Non-Differentiable Target Losses: Metrics like 0-1 classification error are intractable to optimize directly, so ML optimizes smooth surrogate losses (cross-entropy / negative log-likelihood) and stops early based on validation loss.",
+        "1. Training Cost Function J(θ) (PDF p. 12, Eq. 8.1): Deep optimization leverages the additive structure of training objectives expressed as an expectation over empirical distribution p̂_data: J(θ) = E_{(x,y)~p̂_data}[L(f(x; θ), y)], where f(x; θ) is the model output, y is the target, and L is the per-example loss function (easily extended to include θ for regularization or exclude y for unsupervised learning).",
+        "2. True Risk J*(θ) — The Ideal Goal (PDF p. 12, Eq. 8.2): We would prefer to minimize expected generalization error—called the Risk—taken over the true underlying data-generating distribution p_data: J*(θ) = E_{(x,y)~p_data}[L(f(x; θ), y)]. If p_data(x, y) were known, learning would reduce purely to optimization.",
+        "3. Empirical Risk Minimization (ERM) Conversion (PDF pp. 12–13, Eq. 8.3): Because p_data is unknown and we only hold m training samples, we replace p(x, y) with empirical distribution p̂(x, y) and minimize Empirical Risk: (1/m) ∑_{i=1}^m L(f(x^(i); θ), y^(i)), hoping true risk decreases accordingly.",
+        "4. Why Pure ERM Fails in Deep Learning (PDF p. 13): First, high-capacity deep models under pure ERM can easily overfit by memorizing all m training samples. Second, gradient-based optimization cannot minimize important discrete target metrics like 0-1 classification loss because its derivatives are zero or undefined everywhere.",
+        "5. Indirect Surrogate & Halting Criterion Differences (PDF pp. 13–14): Instead of pure ERM to a local minimum (where gradient ≈ 0), deep learning minimizes a differentiable surrogate loss (e.g., negative log-likelihood) and halts early via validation-set early stopping—often while surrogate gradients are still large!",
+        "6. Subsample Gradient Approximation (PDF p. 14): Unlike pure optimization evaluating exact full objectives every step, ML exploits objective sum decomposition to compute fast noisy gradient steps over minibatches.",
       ],
+      mathOrCode: `Training Objective:  J(θ)  = E_{(x,y)~p̂_data}[ L(f(x;θ), y) ] = (1/m) Σ L(f(x^(i);θ), y^(i))   (Eq. 8.1 / 8.3)
+True Risk (Ideal):   J*(θ) = E_{(x,y)~p_data}[ L(f(x;θ), y) ]                                 (Eq. 8.2)`,
       applicationsAndLimits: [
-        "Practical takeaway: Stop training at minimum validation error, not minimum training loss.",
+        "Key Exam Distinction: Pure optimization minimizes J(θ) directly until ∇J ≈ 0; ML indirectly optimizes test performance P via surrogate loss + early stopping on validation error.",
       ],
     },
   },
@@ -283,14 +299,17 @@ model.compile(optimizer="adam",
     ],
     fullAnswer: {
       definition:
-        "A Surrogate Loss Function is a tractable, differentiable proxy objective optimized in place of an intractable target metric (such as 0-1 classification error). Early Stopping is a regularization and optimization stopping strategy that terminates training when validation error stops improving.",
+        "Often the performance loss we truly care about minimizing—such as discrete 0-1 classification error—cannot be optimized efficiently by gradient descent. A Surrogate Loss Function acts as a smooth, differentiable proxy objective optimized in its place, while Early Stopping defines a validation-based stopping rule that prevents overfitting by halting training before reaching a surrogate local minimum (PDF Sec. 8.1.2, pp. 13–14).",
       workingSteps: [
-        "1. Why Surrogate Loss is Needed: Exact minimization of 0-1 loss is discontinuous and intractable even for linear classifiers. Negative log-likelihood (-log P(y|x; θ)) provides smooth gradients everywhere and drives the model to output well-calibrated class probabilities.",
-        "2. Bonus Benefit of Surrogates: Even after 0% training classification error is reached, continuing to minimize negative log-likelihood pushes class margins wider and improves test confidence.",
-        "3. Early Stopping Mechanism: Track validation loss after every epoch. Initially both training and validation errors drop; eventually validation error plateaus and rises (overfitting). Save checkpoint θ* at the lowest validation error and stop after 'patience' epochs without improvement.",
+        "1. Intractability of 0-1 Loss (PDF p. 13): Exactly minimizing expected 0-1 classification loss is computationally intractable (exponential in the input dimension even for linear classifiers) and yields zero or undefined derivatives almost everywhere, blocking backpropagation.",
+        "2. Negative Log-Likelihood as a Surrogate Loss (PDF p. 13): Instead of minimizing 0-1 error directly, classifiers optimize the negative log-likelihood (−log P(y | x; θ)) of the correct class as a surrogate. This enables the network to estimate conditional class probabilities so Bayes-optimal class predictions minimize expected classification error.",
+        "3. Secondary Robustness Benefit — 'Learning More' (PDF p. 14): Empirically, test-set 0-1 error often keeps improving long after training 0-1 error hits 0% when using negative log-likelihood. Even after every training point is classified correctly, minimizing the surrogate pushes decision margins wider apart—extracting more signal from data and making predictions confident and robust.",
+        "4. Contrast with Pure Optimization Halting Criteria (PDF p. 14): Classical numerical optimization halts at a stationary point where the gradient Norm shrinks near zero. Deep learning algorithms instead halt using Early Stopping (Sec. 7.8) governed by the true target metric (e.g., 0-1 classification error or validation loss) evaluated on a held-out validation set.",
+        "5. How Early Stopping Works Step by Step (PDF p. 14): During training epochs, training loss falls steadily while validation error initially falls and then begins to rise as overfitting starts. Early stopping snapshots the weights θ* achieving minimum validation error and stops training once overfitting begins—often while the surrogate loss still has large derivatives.",
       ],
       applicationsAndLimits: [
-        "Early stopping acts like L2 weight decay by restricting the effective optimization trajectory radius from initialization.",
+        "Acts as an effective capacity regularizer similar to L2 weight decay by bounding total distance moved from initialization.",
+        "Requires setting aside a clean validation split from training data.",
       ],
     },
   },
@@ -327,19 +346,21 @@ model.compile(optimizer="adam",
     crashFormula: "O = ⌊(W − F + 2P) / S⌋ + 1",
     fullAnswer: {
       definition:
-        "The convolution operation is the core mathematical building block of CNNs. A small learnable weight matrix called a kernel (or filter) slides across the input image/feature map, computing dot products over local regions to produce an activation (feature) map.",
+        "Convolution is a mathematical operation on two functions written (f * g), forming the core linear operation inside Convolutional Neural Networks in place of general matrix multiplication (PDF Sec. 2.4, pp. 18–19). For 2D images, a small learnable filter/kernel K slides across the 2D input matrix A, multiplying overlapping pixels element-wise and summing them to build an output 2D feature map F (Fig. 2.4).",
       workingSteps: [
-        "1. Mathematical Formula (2D Cross-Correlation / Conv): S(i, j) = Σ_m Σ_n I(i + m, j + n) · K(m, n) + b.",
-        "2. Worked Numerical Example (Input 4×4, Kernel 3×3, Stride=1, Padding=0):",
-        "   Input I = [[1,2,0,1], [0,1,3,2], [1,0,2,1], [2,1,0,1]]; Kernel K = [[1,0,1], [0,1,0], [1,0,1]].",
-        "   Top-left (0,0) patch [[1,2,0],[0,1,3],[1,0,2]]: (1·1 + 2·0 + 0·1) + (0·0 + 1·1 + 3·0) + (1·1 + 0·0 + 2·1) = 1 + 1 + 3 = 5.",
-        "   Top-right (0,1) patch [[2,0,1],[1,3,2],[0,2,1]]: 2 + 3 + 1 = 6.",
-        "   Bottom-left (1,0) patch [[0,1,3],[1,0,2],[2,1,0]]: 3 + 0 + 2 = 5.",
-        "   Bottom-right (1,1) patch [[1,3,2],[0,2,1],[1,0,1]]: 3 + 2 + 2 = 7. Output Feature Map = [[5, 6], [5, 7]].",
-        "3. Output Size Rule: O = floor((W - F + 2P) / S) + 1. Here (4 - 3 + 0)/1 + 1 = 2.",
+        "1. Discrete 1D & 2D Convolution Equations (PDF p. 6, Eq. 2.1–2.2): For domain n, (f * g)(n) = ∑_m f(m)g(n − m) = ∑_m f(n − m)g(m) (commutative). Extending to 2D input image A and m×n kernel K gives feature map F(i, j) = (A * K)(i, j) = ∑_m ∑_n A(m, n) K(i − m, j − n) = ∑_m ∑_n A(i − m, j − n) K(m, n).",
+        "2. Convolution vs Cross-Correlation (PDF p. 7, Eq. 2.3): True mathematical convolution flips kernel K relative to input A. If K is NOT flipped, the operation is Cross-Correlation: F(i, j) = ∑_m ∑_n A(i + m, j + n) K(m, n). Many CNN libraries implement cross-correlation directly under the name 'convolution' because it computes simple inner products at every spatial location without indexing reversals.",
+        "3. Output Feature Map Size Formula (PDF p. 10): Given input width A (or W), filter size K (or F), zero padding P, and stride S, each filter outputs a spatial map of dimension O = ((A − K + 2P) / S) + 1. Textbook numerical example (p. 10): 128×128 input with 5 filters of 5×5, S=1, P=0 yields ((128 − 5 + 0)/1) + 1 = 124, so output volume is 124 × 124 × 5.",
+        "4. Step-by-Step Worked 4×4 Matrix Exam Example (Draw in Exam): Let Input A = [[1,2,0,1], [0,1,3,2], [1,0,2,1], [2,1,0,1]], Filter K = [[1,0,1], [0,1,0], [1,0,1]], P=0, S=1. Output size = (4−3)/1 + 1 = 2×2.",
+        "5. Computing All Four Output Cells (Cross-Correlation Inner Products): (0,0) patch [[1,2,0],[0,1,3],[1,0,2]] · K = (1+0+0)+(0+1+0)+(1+0+2) = 5; (0,1) patch [[2,0,1],[1,3,2],[0,2,1]] · K = (2+0+1)+(0+3+0)+(0+0+1) = 7? Wait check arithmetic carefully: 2·1 + 0·0 + 1·1 + 0·1 + 1·3 + 0·2 + 1·0 + 0·2 + 1·1 = (2+1)+(3)+(1) = 7; (1,0) patch [[0,1,3],[1,0,2],[2,1,0]] · K = (0+3)+(0)+(2+0) = 5; (1,1) patch [[1,3,2],[0,2,1],[1,0,1]] · K = (1+2)+(2)+(1+1) = 7 → Output Feature Map F = [[5, 7], [5, 7]].",
+        "6. Physical Meaning & Adding Bias + Nonlinearity (PDF p. 9): Each filter encodes a local pattern such as an edge or corner; adding a bias term b and passing F(i, j) through ReLU produces the final activation map.",
       ],
+      mathOrCode: `Convolution (flipped kernel, Eq. 2.1):       F(i,j) = Σ_m Σ_n A(m,n) · K(i−m, j−n)
+Cross-Correlation (no flip, Eq. 2.3):     F(i,j) = Σ_m Σ_n A(i+m, j+n) · K(m,n)
+Output Map Size Formula (PDF p. 10):       O = ⌊(A − K + 2P) / S⌋ + 1
+Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = ((128−5)/1)+1 = 124 → 124×124×5`,
       applicationsAndLimits: [
-        "Deep learning applications: Object detection, medical X-ray analysis, autonomous driving perception, face recognition, OCR.",
+        "Used across digital signal processing, statistics, NLP (1D), computer vision (2D), speech spectrograms, and video analysis (4D).",
       ],
     },
   },
@@ -377,17 +398,19 @@ model.compile(optimizer="adam",
     ],
     fullAnswer: {
       definition:
-        "A Convolutional Neural Network (CNN) is a specialized neural architecture for grid-like data (images, spectrograms) that replaces dense matrix multiplication with sparse local convolution filters, non-linear activations, spatial pooling, and dense classification layers.",
+        "A Convolutional Neural Network (ConvNet / CNN) is a deep architecture inspired by the biological visual cortex—where localized cells fire selectively for vertical, horizontal, or diagonal edges—specifically designed for grid-like inputs such as 1D time-series, 2D/3D images and speech, or 4D video (PDF Sec. 2.2 & 2.5, pp. 1, 7–15). CNNs replace dense fully connected layers with two main stages: a Feature Extraction Stage (stacked Convolution, Activation, and Pooling layers) and a Classification Stage (Fully Connected + Softmax/SVM + Dropout).",
       workingSteps: [
-        "1. Input Layer: Accepts raw pixel volume W × H × D (e.g., 32×32×3).",
-        "2. Convolutional Layer: Computes dot products between small F×F×D kernels and local input patches. Uses weight sharing across the spatial plane, drastically cutting parameters compared to MLPs.",
-        "3. Non-Linear Activation Layer (ReLU): Element-wise max(0, x) removes negative activations and prevents vanishing gradients.",
-        "4. Pooling (Subsampling) Layer: Aggregates 2×2 neighborhoods via Max or Average pooling, shrinking spatial size by 75% and making features invariant to small shifts.",
-        "5. Fully Connected (FC) Layers: Flattened feature vector connects densely to combine global spatial features for final decision.",
-        "6. Loss / Softmax Layer: Softmax normalizes scores into probabilities P(y=c|x) summing to 1, and Cross-Entropy Loss measures prediction error during training.",
+        "1. Biological Inspiration & Failure of Pure FC Networks (PDF pp. 1, 7): Unlike standard fully connected neural networks where every neuron connects to every pixel (which fails to scale parameter-wise to large images), CNNs rely on three structural pillars: Local Receptive Fields, Weight Sharing, and Subsampling (Pooling).",
+        "2. Convolutional Layer (PDF pp. 8–10, Sec. 2.5.1): Uses convolution (*) instead of dense matrix multiplication. Each filter/kernel extracts an elementary visual feature (edge, corner) over a local receptive field, adds bias, and outputs a feature map. Multiple filters run in parallel (e.g., AlexNet uses 96 filters of 11×11; VGGNet uses 96 filters of 7×7 or 64 filters). Governed by four hyperparameters: Filter Size, Number of Filters, Stride, and Zero Padding.",
+        "3. Activation Function Layer (PDF pp. 10–13, Sec. 2.5.2): Feeds each feature map through a continuous differentiable non-linear squashing/thresholding function (primarily ReLU f(x)=max(0,x), plus Sigmoid, Tanh, or Swish) so the network models nonlinear concepts and learns fast via gradient descent.",
+        "4. Pooling / Subsampling Layer (PDF pp. 13–14, Sec. 2.5.3, Fig. 2.10): Optional spatial down-sampling following Conv+ReLU (e.g., 2×2 Max-Pooling, Average Pooling, or L2-norm Pooling). Discards exact positional noise while retaining feature presence ('feature detection is more important than exact location'), slashing parameter counts and computation.",
+        "5. Fully Connected (FC) Classification Layers (PDF pp. 14–15, Sec. 2.5.4, Fig. 2.11): After repeated Conv+Pool extraction detects rich features, one or more FC layers connect every spatial neuron densely to combine global features into raw class scores.",
+        "6. Classifier Head — Softmax or SVM (PDF p. 14): The output of the last FC layer feeds into a Softmax classifier (normalizing outputs into class probabilities summing to 1) or a Support Vector Machine (picking the highest class score).",
+        "7. Dropout & Optional Batch Normalization Layers (PDF pp. 8, 15, Sec. 2.5.5, Fig. 2.12): Because densely connected FC layers are highly prone to overfitting, a Dropout layer randomly drops selected neurons and all their incoming/outgoing connections during training (reinserting weights afterward) to force robust generalization; Batch Normalization can also be added to speed training.",
       ],
       applicationsAndLimits: [
-        "Significance: CNNs preserve 2D spatial topology and exploit translation invariance, unlike MLPs that flatten pixels immediately.",
+        "Two-Stage Summary (PDF p. 14): Conv + ReLU + Pooling = Feature Extraction Stage; Flattened FC + Softmax/SVM = Classification Stage.",
+        "Applications (PDF p. 1): Image classification, object detection, speech recognition, NLP, medical imaging, robotics, and self-driving vision.",
       ],
     },
   },
@@ -423,24 +446,27 @@ model.compile(optimizer="adam",
     crashFormula: "ReLU: max(0,x) | Sigmoid: 1/(1+e⁻ˣ) | Tanh: (eˣ−e⁻ˣ)/(eˣ+e⁻ˣ) | Softmax: e^{z_i}/Σe^{z_j}",
     fullAnswer: {
       definition:
-        "Activation functions introduce non-linearity into neural network neurons so the network can approximate arbitrary complex decision boundaries rather than collapsing into a single linear matrix product.",
+        "An activation layer follows each convolutional or dense layer to transform linear activation sums into non-linear output signals, preventing multi-layer networks from collapsing into a single linear mapping (PDF Sec. 2.5.2, pp. 10–13). Because ConvNets train with gradient-based backpropagation, typical activations are chosen to be continuous and differentiable (Fig. 2.6–2.9).",
       workingSteps: [
-        "1. ReLU (Rectified Linear Unit): f(x) = max(0, x). Derivative is 1 for x > 0 and 0 for x ≤ 0. Eliminates positive saturation, accelerates SGD/CNN convergence (e.g., AlexNet), though neurons stuck at x < 0 can 'die'.",
-        "2. Logistic / Sigmoid: σ(x) = 1 / (1 + e^{-x}). Maps inputs to (0, 1). Ideal for binary probability outputs, but gradients peak at 0.25 and vanish for large |x|, and outputs are not zero-centered.",
-        "3. Hyperbolic Tangent (Tanh): tanh(x) = (e^x - e^{-x}) / (e^x + e^{-x}) = 2σ(2x) - 1. Maps inputs to (-1, 1). Zero-centered outputs speed up hidden-layer learning compared to Sigmoid, though saturation remains at extremes.",
-        "4. Softmax: Softmax(z_i) = e^{z_i} / ∑_{j=1}^K e^{z_j}. Used in the final layer for K-class classification so outputs lie in (0, 1) and sum to 1.",
+        "1. Role & Mathematical Requirement (PDF p. 10): Activation functions often squash real-valued inputs into bounded intervals such as [0, 1] or [−1, 1] and must support gradient calculation (continuous and differentiable) when using gradient descent.",
+        "2. Logistic / Sigmoid Function (PDF p. 11, Fig. 2.6): Defined as σ(x) = 1 / (1 + e^{−x}), producing an S-shaped curve that squashes any real number into [0, 1]. Suitable for probability outputs, but saturates at both tails (derivative peaks at 0.25), causing vanishing gradients in deep architectures.",
+        "3. Hyperbolic Tangent — Tanh (PDF pp. 11–12, Fig. 2.7): Defined as tanh(x) = (e^x − e^{−x}) / (e^x + e^{−x}), mapping inputs into [−1, 1]. Its key advantage over Sigmoid is zero-centering: negative inputs map strongly negative and zero inputs map near zero, accelerating hidden-layer learning, though tail saturation still persists.",
+        "4. Softmax (Exponential) Function (PDF p. 11): Defined for K output classes as σ(x_j) = e^{x_j} / ∑_{k=1}^n e^{x_k}. Generalizes logistic regression to multi-class classification in the output layer, producing non-negative probabilities summing cleanly to 1.",
+        "5. Rectified Linear Unit — ReLU (PDF pp. 11–12, Fig. 2.8): Most popular deep network activation today. Computed simply by thresholding at zero: f(x) = max(0, x) (0 when x < 0, linear slope 1 when x > 0). Networks using ReLU train several times faster than Sigmoid or Tanh and avoid vanishing gradients in positive regions.",
+        "6. Self-Gated Activation — SWISH (PDF p. 13, Fig. 2.9): A smooth sigmoid-gated variant defined as f(x) = x · σ(x), where σ(x) = 1 / (1 + e^{−x}). Unlike ReLU or Sigmoid, Swish is smooth and slightly non-monotonic for small negative inputs.",
       ],
       comparisonTable: {
         headers: ["Function", "Equation", "Range", "Main Advantage", "Limitation"],
         rows: [
-          ["ReLU", "max(0, x)", "[0, ∞)", "No vanishing gradient for x>0, fast", "Dying ReLU for negative inputs"],
-          ["Sigmoid", "1 / (1 + e⁻ˣ)", "(0, 1)", "Smooth binary probability", "Vanishing gradient, non-zero-centered"],
-          ["Tanh", "(eˣ−e⁻ˣ)/(eˣ+e⁻ˣ)", "(-1, 1)", "Zero-centered output", "Saturates for large |x|"],
-          ["Softmax", "e^{z_i} / Σ e^{z_j}", "(0, 1), Σ=1", "Multi-class probability vector", "Output layer only"],
+          ["ReLU", "max(0, x)", "[0, ∞)", "Trains several times faster; no positive saturation", "Zero gradient for x < 0 (dying units)"],
+          ["Sigmoid", "1 / (1 + e⁻ˣ)", "[0, 1]", "Smooth S-curve; interprets binary probabilities", "Vanishing gradient in deep layers; not zero-centered"],
+          ["Tanh", "(eˣ−e⁻ˣ)/(eˣ+e⁻ˣ)", "[−1, 1]", "Maps 0 near 0 & negatives strongly negative", "Still saturates for large |x|"],
+          ["Softmax", "e^{x_j} / Σ e^{x_k}", "(0, 1), Σ=1", "Generalized multi-class output probability distribution", "Used at final classification head only"],
+          ["Swish", "x · σ(x)", "(≈−0.28, ∞)", "Smooth non-monotonic self-gated curve", "Slightly higher compute than ReLU"],
         ],
       },
       applicationsAndLimits: [
-        "Exam tip: Always sketch small clean x-y axes for ReLU, Sigmoid, and Tanh alongside their formulas.",
+        "Exam Tip: Always sketch Fig. 2.6 (Sigmoid S-curve), Fig. 2.7 (Tanh centered at origin), Fig. 2.8 (ReLU hinge at 0), and write all four equations cleanly.",
       ],
     },
   },
@@ -476,17 +502,28 @@ model.compile(optimizer="adam",
     ],
     fullAnswer: {
       definition:
-        "Modern CNNs evolved from early digit-recognition networks into ultra-deep architectures capable of superhuman ImageNet recognition by refining filter sizes, activations, multi-scale modules, and skip connections.",
+        "The rapid evolution of Convolutional Neural Network models (PDF Sec. 2.3, pp. 2–6, Table 2.1 & Fig. 2.3) tracks how researchers overcame small datasets, slow CPUs, vanishing gradients, and parameter bloat—driving ImageNet ILSVRC Top-5 classification error down from 26% (2010–2011) to 3.6% (ResNet 2015), surpassing human accuracy (~5–10%).",
       workingSteps: [
-        "1. LeNet-5 (1998): Pioneered Conv + Subsampling + FC stack for MNIST digits (32×32 grayscale).",
-        "2. AlexNet (2012): Scaled CNNs to 8 learned layers (5 conv, 3 FC) on ImageNet with ReLU, Dropout, and dual-GPU parallelism.",
-        "3. ZFNet (2013): Visualized feature maps via DeconvNet and replaced 11×11 stride-4 filters with 7×7 stride-2.",
-        "4. VGGNet (2014): Standardized deep homogeneous stacks of 3×3 convolutions (16 & 19 layers), cutting parameters per receptive field.",
-        "5. GoogLeNet / Inception v1 (2014/2015): Introduced Inception modules combining 1×1, 3×3, and 5×5 filters in parallel and replacing heavy FC layers with Global Average Pooling.",
-        "6. ResNet (2015): Introduced identity shortcut/skip connections (y = F(x) + x), enabling 152-layer training with ~3.57% ImageNet error.",
+        "1. LeNet (1998): First practical backpropagation-trained CNN for handwritten digit recognition (MNIST) and US bank check reading. Failed to scale to large complex vision tasks due to (a) small labeled datasets, (b) slow computers, and (c) Sigmoid/Tanh nonlinearities causing vanishing gradients in deeper layers.",
+        "2. AlexNet (2012): Triggered the modern deep learning breakthrough at ILSVRC 2012, slashing error from 26% to ~15% (15.3%). Succeeded via (a) ImageNet (15M labeled images across 22,000+ categories), (b) training on fast GTX 580 GPUs for 5–6 days, and (c) ReLU activation preventing vanishing gradients. Architecture: 5 Conv + 3 Pooling + 3 FC + 1000-way Softmax.",
+        "3. ZFNet (2013): Won ILSVRC 2013 by refining AlexNet's first layer—reducing kernel size from 11×11 (stride 4) down to 7×7 (stride 2), yielding more distinctive features and fewer dead neurons.",
+        "4. VGGNet (2014): Proved greater depth boosts representation power—scaling to 16/19 layers using uniform small 3×3 convolutional filters stacked with 2×2 max pooling (stride 1, padding 1). Achieved 7.32% error (ILSVRC 2014 runner-up).",
+        "5. GoogLeNet / Inception (2014/2015): 22 layers deep (2 conv, 4 max-pool, 9 Inception modules, Softmax), achieving 6.7% error with 12× fewer parameters than AlexNet by running parallel multi-scale convolutions (1×1, 3×3, 5×5 + pool) with 1×1 bottleneck reductions (Fig. 2.1). Later refined into Inception-v3 (2016).",
+        "6. ResNet (2015, Fig. 2.2): Microsoft Research pushed depth to 152 layers by adding Residual Shortcut Connections where input x skips across a conv-ReLU-conv block and adds directly to its output (F(x) + x) before ReLU. Addition paths let gradients distribute cleanly backward without vanishing, winning ILSVRC 2015 at 3.6% top-5 error (better than human 5–10%) with fewer parameters than VGG-16.",
+        "7. Hybrid & Mobile Efficiency Models — Inception-ResNet, Xception, SqueezeNet & ShuffleNet (2017, pp. 4–6): Inception-ResNet combines parallel Inception paths with residual skips; Xception ('Extreme Inception') uses 36 conv layers organized as 14 depthwise-separable modules with residual links; SqueezeNet achieves AlexNet accuracy with 50× fewer parameters (replacing 3×3 with 1×1, shrinking channels, delaying downsampling); ShuffleNet introduces pointwise group convolutions + channel shuffle for mobile devices.",
       ],
+      comparisonTable: {
+        headers: ["Model (Table 2.1)", "Year / Depth", "Top-1 Accuracy", "Top-5 Accuracy", "Defining Breakthrough"],
+        rows: [
+          ["AlexNet", "2012 · 8 layers", "62.5%", "86.0%", "ImageNet scale, GPUs, ReLU, Dropout"],
+          ["VGG-16", "2014 · 16–19 layers", "71.5%", "90.1%", "Deep uniform 3×3 stacked filters"],
+          ["Inception (GoogLeNet)", "2015 · 22 layers", "78.2%", "94.1%", "Parallel multi-scale Inception + 1×1 bottlenecks"],
+          ["ResNet-152", "2015 · 152 layers", "87.0%", "96.3%", "Residual skip connections F(x)+x (3.6% error)"],
+          ["Xception", "2017 · 36 layers", "79.0%", "94.5%", "Depthwise-separable convs + residual links"],
+        ],
+      },
       applicationsAndLimits: [
-        "Trend summary: Smaller filters (3×3), deeper networks, multi-branch modules, and skip connections.",
+        "Deep Depth Limits Noted in Textbook (pp. 3–4): Naively stacking too many layers without residual skips triggers dying neurons (vanishing gradients) and optimization difficulty.",
       ],
     },
   },
@@ -522,17 +559,18 @@ model.compile(optimizer="adam",
     ],
     fullAnswer: {
       definition:
-        "CNNs achieve high efficiency on spatial grids through three architectural principles—Local Receptive Fields, Weight Sharing, and Subsampling—controlled by Stride and Padding.",
+        "Traditional densely connected MLPs connect every hidden neuron to every single pixel in the previous layer, causing massive parameter explosion and ignoring 2D image structure. CNNs solve this through three foundational concepts—Local Receptive Fields, Weight Sharing, and Subsampling—tuned spatially via Filter Size, Number of Filters, Stride, and Zero Padding (PDF Sec. 2.5, pp. 7–14).",
       workingSteps: [
-        "1. Local Receptive Field: Neurons inspect only a small local neighborhood (e.g., 3×3 or 5×5), mimicking biological visual cortex fields.",
-        "2. Weight Sharing: One filter's weights are reused across every spatial location, detecting the same edge/motif anywhere in the image and cutting parameter count drastically.",
-        "3. Stride: Number of pixels the filter moves per step. Larger stride downsamples the output map.",
-        "4. Zero Padding: Appends border zeros so edge features are sampled equally often and output spatial size is preserved ('same' vs 'valid' padding).",
-        "5. Pooling (Max vs Avg): 2×2 max pooling outputs maximum activation per window, providing local shift invariance and dimensionality reduction.",
-        "6. CNN vs Fully Connected Network: FC flattens images, destroying 2D spatial proximity and exploding parameters; CNN preserves 2D structure with shared sparse kernels.",
+        "1. Local Receptive Field (PDF pp. 8–9): Instead of connecting each hidden neuron to the entire image, it connects only to a small local spatial patch matching the filter size (e.g., 3×3 or 5×5). This sparse connectivity lets early neurons detect localized edges, corners, and endpoints.",
+        "2. Weight Sharing (PDF p. 8): The same learnable filter weights are slid across every receptive field across the spatial plane. If an edge-detector kernel works in the top-left corner, sharing its weights detects edges anywhere in the image—massively reducing trainable parameters and memory.",
+        "3. Subsampling / Pooling (PDF pp. 8, 13–14, Fig. 2.10): Reduces the spatial dimensions of convolutional feature maps by summarizing each neighborhood (most commonly 2×2 Max-Pooling taking the maximum of 4 activations, or Average / L2-norm Pooling). The intuition is that confirming whether a feature was detected matters more than its exact pixel coordinate.",
+        "4. Filter Size & Number of Filters Hyperparameters (PDF p. 10): Conventional filter sizes lie between 3×3 and 11×11 (independent of image size). Each filter produces one dedicated feature map (e.g., AlexNet Layer 1 uses 96 filters of 11×11; VGGNet uses 96 of 7×7 or 64 filters).",
+        "5. Stride Hyperparameter (PDF p. 10): Defines how many pixels the filter jumps between receptive fields (S=1 steps pixel by pixel). Too large a stride reduces spatial overlap and shrinks output dimensions aggressively.",
+        "6. Zero Padding Hyperparameter (PDF p. 10): Pads image borders with zeros to preserve edge pixel contributions and maintain desired output spatial volume, governed by O = ((A − K + 2P)/S) + 1.",
+        "7. Why CNN Beats Fully Connected (FC) Networks on Images (PDF pp. 7–8, 14–15): FC flattens 2D grids immediately, destroying spatial locality and exploding weights (millions per layer). CNN preserves 2D/3D spatial topology across extraction layers and uses FC only at the compressed final classification stage.",
       ],
       applicationsAndLimits: [
-        "Pool layers have 0 learnable parameters.",
+        "Pooling Trade-off (PDF p. 14): Zero learnable parameters and helpful shift invariance for classification, though discarding fine coordinates can hurt exact localization tasks.",
       ],
     },
   },
@@ -563,15 +601,17 @@ model.compile(optimizer="adam",
     ],
     fullAnswer: {
       definition:
-        "GoogLeNet (Inception-v1) is a 22-layer convolutional architecture developed by Google that won ILSVRC 2014 by stacking parallel multi-scale 'Inception modules' while keeping parameters drastically lower than AlexNet or VGG.",
+        "GoogLeNet (developed by Google in 2014/2015) is a 22-layer convolutional network that achieved a 6.7% Top-5 ImageNet error rate using 12× fewer parameters than AlexNet by replacing purely sequential Conv+Pool stacks with parallel multi-scale 'Inception Modules' (PDF Sec. 2.3, pp. 3–4, Fig. 2.1).",
       workingSteps: [
-        "1. Motivation: Objects appear at varying scales; choosing a single fixed kernel (3×3 vs 5×5) is suboptimal.",
-        "2. Inception Module: Feeds the previous layer's output in parallel into four branches—(a) 1×1 conv, (b) 1×1 conv → 3×3 conv, (c) 1×1 conv → 5×5 conv, (d) 3×3 max-pool → 1×1 conv—and concatenates their feature maps along the channel axis.",
-        "3. 1×1 Bottleneck Role: Compresses channel depth before expensive 3×3 and 5×5 convolutions, preventing computational explosion.",
-        "4. Auxiliary Classifiers & Global Average Pooling: Intermediate auxiliary softmax heads combat vanishing gradients during training; final Global Average Pooling eliminates millions of FC parameters.",
+        "1. Architectural Motivation (PDF p. 3): Visual objects vary dramatically in scale, so picking one fixed filter size (3×3 or 5×5) at each layer is suboptimal. Simultaneously, naively making sequential CNNs deeper increases parameters, optimization difficulty, and dying neurons.",
+        "2. Parallel Structure of the Inception Module (PDF p. 3, Fig. 2.1): Instead of stacking layers sequentially, the Inception module runs four branches in parallel on the previous layer's output—(a) 1×1 convolution, (b) 1×1 → 3×3 convolution, (c) 1×1 → 5×5 convolution, and (d) 3×3 max-pooling → 1×1 convolution—and concatenates all four output filter banks depth-wise into one combined input vector for the next stage.",
+        "3. Crucial Role of 1×1 Bottleneck Convolutions (PDF p. 3): Applying 3×3 and 5×5 filters directly over deep input channels is computationally expensive. Placing 1×1 convolutions immediately before the 3×3 and 5×5 layers compresses channel depth (dimensionality reduction), drastically lowering FLOPs and parameters without hurting representational power.",
+        "4. Full GoogLeNet Layer Composition (PDF p. 3): Contains 2 standard convolutional layers, 4 max-pooling layers, 9 stacked Inception modules, and a final softmax output classifier—22 parameterized layers deep.",
+        "5. Massive Parameter Reduction (PDF p. 3 & Table 2.1): By using Inception bottlenecks and removing dense FC layers before classification, GoogLeNet achieves 78.2% Top-1 / 94.1% Top-5 accuracy with 12× fewer parameters than AlexNet.",
+        "6. Later Refinements (PDF p. 4): Refined into Inception-v3 (2016), Inception-ResNet (2017, combining Inception branches with residual skip connections), and Xception ('Extreme Inception').",
       ],
       applicationsAndLimits: [
-        "Achieved 6.67% top-5 error on ImageNet with ~12× fewer parameters than AlexNet.",
+        "Key Exam Drawing Checklist: Show Previous Layer → 4 parallel paths (1×1 conv, 1×1→3×3, 1×1→5×5, 3×3 MaxPool→1×1) → Filter Concatenation block.",
       ],
     },
   },
@@ -602,15 +642,17 @@ model.compile(optimizer="adam",
     crashFormula: "J(θ) = E_{p̂_data}[L(f(x;θ), y)] = (1/m) ∑_{i=1..m} L(f(x^(i);θ), y^(i))",
     fullAnswer: {
       definition:
-        "Sections 8.1.1 and 8.2.6–8.2.8 of Goodfellow et al. formulate deep learning training as Empirical Risk Minimization (ERM) and identify three structural barriers that prevent local gradient descent from reliably reaching global solutions.",
+        "Sections 8.1.1 and 8.2.6–8.2.8 of Goodfellow et al. (PDF pp. 12–13, 27–30) formulate supervised learning as Empirical Risk Minimization (ERM) and analyze three advanced barriers—Inexact Gradients, Poor Local–Global Structure Correspondence, and Theoretical Optimization Limits—that can cause local gradient search to fail or stall even without true local-minimum traps.",
       workingSteps: [
-        "1. Empirical Risk Minimization (p. 12): True test generalization risk R(θ) = E_{p_data}[L(f(x;θ), y)] cannot be computed directly because p_data is unknown. ERM minimizes empirical risk over m training samples; surrogate losses are needed because zero-one classification loss has zero derivatives almost everywhere.",
-        "2. Inexact Gradients (p. 27–28): Minibatches yield unbiased but noisy gradient estimates. In intractable models (e.g., restricted Boltzmann machines), even evaluating log-likelihood gradients requires Monte Carlo approximations such as Contrastive Divergence.",
-        "3. Poor Local–Global Correspondence (p. 28–29): As shown in Figure 8.4, initialization on the unfavorable side of a flat asymptote causes local steepest descent to drift sideways along a non-improving trajectory instead of crossing toward the low-cost region, making initialization and trajectory length critical.",
-        "4. Theoretical Limits (p. 30): Exact worst-case optimization of neural networks of fixed small size is computationally intractable (NP-hard), motivating wider over-parameterized architectures where local descent suffices.",
+        "1. Empirical Risk Minimization — ERM (PDF Sec. 8.1.1, pp. 12–13, Eq. 8.2–8.3): Ideally we minimize true Risk J*(θ) = E_{(x,y)~p_data}[L(f(x;θ),y)], but p_data is unknown. ERM substitutes empirical distribution p̂(x,y) over m samples and minimizes average training loss (1/m) ∑_{i=1}^m L(f(x^(i);θ), y^(i)). Pure ERM fails in deep learning because high-capacity nets overfit by memorizing the training set, and discrete losses like 0-1 error lack useful derivatives.",
+        "2. Inexact Gradients (PDF Sec. 8.2.6, pp. 27–28): Classical optimizers assume exact gradients and Hessians, whereas deep learning computes noisy sampled estimates via minibatches. Worse, probabilistic deep models (like Boltzmann machines) have intractable partition functions, making log-likelihood gradients intractable and forcing Monte Carlo approximations such as Contrastive Divergence.",
+        "3. Poor Correspondence Between Local and Global Structure (PDF Sec. 8.2.7, pp. 28–30, Fig. 8.4): Even if a surface has zero local minima, zero saddle points, and smooth conditioning at point θ, greedy local downhill moves can still fail if the local slope does not point toward distant low-cost basins. Figure 8.2 illustrates trajectories forced to take a long arcing path around a cost 'mountain'.",
+        "4. Asymptotic Objectives Without Critical Points (PDF pp. 28–29, Fig. 8.4): Softmax negative log-likelihood (−log P(y|x; θ)) and Gaussian output models approach zero loss only asymptotically as weights grow to infinity, meaning no finite critical point exists. As shown in Fig. 8.4, initialization on the wrong side of the mountain causes local downhill search to get stuck in a high plateau away from the global asymptote.",
+        "5. Step-Size vs Trajectory Length Bottleneck (PDF pp. 29–30): When discontinuous gradients or poor conditioning restrict valid gradient steps to δ ≪ ε, following local descent requires vastly more iterations—explaining why initialization strategies (finding well-behaved basins connected directly to good solutions) are heavily researched.",
+        "6. Theoretical Limits of Optimization (PDF Sec. 8.2.8, p. 30): Formal worst-case complexity theorems prove exact training of fixed-size networks can be NP-hard. Practically, deep networks sidestep these bounds because units use smooth continuous activations (not discrete steps) and larger over-parameterized networks admit many acceptable low-error parameter configurations.",
       ],
       applicationsAndLimits: [
-        "Explains why weight initialization (Xavier/He) and adaptive optimizers matter even when no sharp local minima trap exists.",
+        "Why It Matters for Exams: Explains why initialization, over-parameterization, and surrogate losses are theoretically required alongside optimizers.",
       ],
     },
   },
