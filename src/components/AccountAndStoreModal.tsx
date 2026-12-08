@@ -177,13 +177,13 @@ export function AccountAndStoreModal({
     if (!code) return;
 
     if (dbMode !== "neon-postgres") {
-      if (code === "VTU-BAI702-DEMO" || generatedKeys.includes(code)) {
-        const subj = code.includes("BAI702") ? "BAI702" : keySubject;
+      if (code === "VTU-BAI702-DEMO" || code === "VTU-BAI703-DEMO" || generatedKeys.includes(code)) {
+        const subj = code.includes("BAI703") ? "BAI703" : code.includes("BAI702") ? "BAI702" : keySubject;
         onUnlockSubjectLocal(subj);
         setStatusMsg(`Unlocked ${subj} locally. (In production, this validates against Neon license_keys.)`);
         setKeyInput("");
       } else {
-        setErrMsg("Try demo key VTU-BAI702-DEMO or generate one in Seller Admin.");
+        setErrMsg("Try VTU-BAI702-DEMO, VTU-BAI703-DEMO, or generate a key in Seller Admin.");
       }
       return;
     }
