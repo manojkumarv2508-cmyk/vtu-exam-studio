@@ -1,20 +1,19 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Lock, Moon, Sun } from "lucide-react";
-import { BAI701_PACK, DEMO_COMMERCIAL_PACK } from "@/data/bai701";
+import React, { useEffect, useMemo, useState } from "react";
+import { Moon, Sun } from "lucide-react";
+import { BAI701_PACK } from "@/data/bai701";
 import { MockExamAttempt, PlanId, QuestionProgress, SubjectPack } from "@/types/study";
 import { StudyTimerCenterpiece, formatHMS } from "./StudyTimerCenterpiece";
 import { QuestionBankView } from "./QuestionBankView";
 import { PastPapersView } from "./PastPapersView";
 import { MockExamView } from "./MockExamView";
 import { AnalyticsView, ImportAndPromptView } from "./AnalyticsAndImportView";
-import { AccountAndStoreModal } from "./AccountAndStoreModal";
 
 type NavTab = "sprint" | "questions" | "exam" | "manage";
 
 export function VtuExamStudio() {
-  const [subjects, setSubjects] = useState<SubjectPack[]>([BAI701_PACK, DEMO_COMMERCIAL_PACK]);
+  const [subjects, setSubjects] = useState<SubjectPack[]>([BAI701_PACK]);
   const [activeCode, setActiveCode] = useState<string>("BAI701");
   const [activeTab, setActiveTab] = useState<NavTab>("sprint");
   const [examSubTab, setExamSubTab] = useState<"mock" | "papers">("mock");
@@ -33,10 +32,8 @@ export function VtuExamStudio() {
   const [progressBySubject, setProgressBySubject] = useState<Record<string, Record<string, QuestionProgress>>>({});
   const [checklistBySubject, setChecklistBySubject] = useState<Record<string, Record<string, boolean>>>({});
   const [mockAttempts, setMockAttempts] = useState<MockExamAttempt[]>([]);
-  const [unlockedCodes, setUnlockedCodes] = useState<string[]>(["BAI701"]);
   const [focusedQuestionId, setFocusedQuestionId] = useState<string | null>(null);
 
-  const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [dbMode, setDbMode] = useState<"local-first" | "neon-postgres" | "checking">("checking");
 
   useEffect(() => {
@@ -49,7 +46,7 @@ export function VtuExamStudio() {
         if (savedPacks) {
           const parsed = JSON.parse(savedPacks) as SubjectPack[];
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setSubjects([BAI701_PACK, DEMO_COMMERCIAL_PACK, ...parsed]);
+            setSubjects([BAI701_PACK, ...parsed]);
           }
         }
 
@@ -61,9 +58,6 @@ export function VtuExamStudio() {
 
         const savedMocks = window.localStorage.getItem("vtu_mock_attempts");
         if (savedMocks) setMockAttempts(JSON.parse(savedMocks));
-
-        const savedUnlocked = window.localStorage.getItem("vtu_unlocked_codes");
-        if (savedUnlocked) setUnlockedCodes(JSON.parse(savedUnlocked));
 
         const savedTimer = window.localStorage.getItem(`vtu_timer_BAI701_5h`);
         if (savedTimer) {
@@ -150,25 +144,6 @@ export function VtuExamStudio() {
     setSecondsLeft(Math.max(0, planTotalSec - blocks[clamped].startMin * 60));
   };
 
-  const refreshAuthAndProgress = useCallback(() => {
-    fetch("/api/auth/me")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.authenticated && Array.isArray(data.unlockedSubjects)) {
-          const serverCodes = data.unlockedSubjects.map((s: { subject_code: string }) => s.subject_code);
-          setUnlockedCodes((prev) => Array.from(new Set(["BAI701", ...prev, ...serverCodes])));
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (dbMode === "neon-postgres") {
-      refreshAuthAndProgress();
-    }
-  }, [dbMode, refreshAuthAndProgress]);
-
-  const isUnlocked = activePack.isFree || unlockedCodes.includes(activePack.code);
   const currentProgress = progressBySubject[activePack.code] || {};
   const currentChecklist = checklistBySubject[activePack.code] || {};
 
@@ -239,21 +214,12 @@ export function VtuExamStudio() {
     setSubjects((prev) => {
       const filtered = prev.filter((s) => s.code !== pack.code);
       const next = [...filtered, pack];
-      const customOnly = next.filter((s) => s.code !== "BAI701" && s.code !== "BAI702");
+      const customOnly = next.filter((s) => s.code !== "BAI701");
       window.localStorage.setItem("vtu_imported_packs", JSON.stringify(customOnly));
       return next;
     });
-    setUnlockedCodes((prev) => Array.from(new Set([...prev, pack.code])));
     setActiveCode(pack.code);
     setActiveTab("sprint");
-  };
-
-  const handleUnlockSubjectLocal = (code: string) => {
-    setUnlockedCodes((prev) => {
-      const next = Array.from(new Set([...prev, code]));
-      window.localStorage.setItem("vtu_unlocked_codes", JSON.stringify(next));
-      return next;
-    });
   };
 
   return (
@@ -277,7 +243,7 @@ export function VtuExamStudio() {
               >
                 {subjects.map((s) => (
                   <option key={s.code} value={s.code} className="bg-white dark:bg-black text-neutral-950 dark:text-white">
-                    {s.code} {s.isFree || unlockedCodes.includes(s.code) ? "" : `(₹${s.priceInr})`}
+                    {s.code}
                   </option>
                 ))}
               </select>
@@ -331,46 +297,13 @@ export function VtuExamStudio() {
               >
                 {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-
-              <button
-                onClick={() => setAccountModalOpen(true)}
-                className="cursor-pointer whitespace-nowrap text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-neutral-950 dark:hover:text-white"
-              >
-                Account
-              </button>
             </div>
           </div>
         </header>
       )}
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-        {!isUnlocked ? (
-          <div className="max-w-lg mx-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 p-8 text-center space-y-5 my-12">
-            <Lock className="w-6 h-6 mx-auto text-neutral-500" />
-            <div className="space-y-2">
-              <h2 className="text-2xl font-bold">{activePack.code} — {activePack.title}</h2>
-              <p className="text-sm text-neutral-500">
-                Paid pack (₹{activePack.priceInr}). BAI701 is free for your upcoming exam. Test unlocking with demo key{" "}
-                <code className="font-mono text-neutral-950 dark:text-white underline">VTU-BAI702-DEMO</code>.
-              </p>
-            </div>
-            <div className="flex justify-center gap-3">
-              <button
-                onClick={() => setAccountModalOpen(true)}
-                className="cursor-pointer px-5 py-2.5 rounded-full bg-neutral-950 text-white dark:bg-white dark:text-black text-xs font-semibold"
-              >
-                Enter License Key
-              </button>
-              <button
-                onClick={() => setActiveCode("BAI701")}
-                className="cursor-pointer px-5 py-2.5 rounded-full border border-neutral-300 dark:border-neutral-700 text-xs font-semibold"
-              >
-                Back to BAI701
-              </button>
-            </div>
-          </div>
-        ) : (
-          <>
+        <>
             {activeTab === "sprint" && (
               <div key={`sprint-${activePack.code}`} className="animate-page-enter">
                 <StudyTimerCenterpiece
@@ -484,12 +417,6 @@ export function VtuExamStudio() {
                     >
                       Add Subject / Prompt
                     </button>
-                    <button
-                      onClick={() => setAccountModalOpen(true)}
-                      className="cursor-pointer text-sm font-semibold text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
-                    >
-                      Account & License Keys
-                    </button>
                   </div>
                 </div>
 
@@ -505,18 +432,7 @@ export function VtuExamStudio() {
               </div>
             )}
           </>
-        )}
       </main>
-
-      <AccountAndStoreModal
-        open={accountModalOpen}
-        onClose={() => setAccountModalOpen(false)}
-        dbMode={dbMode}
-        subjects={subjects}
-        unlockedCodes={unlockedCodes}
-        onUnlockSubjectLocal={handleUnlockSubjectLocal}
-        onRefreshAuth={refreshAuthAndProgress}
-      />
     </div>
   );
 }
