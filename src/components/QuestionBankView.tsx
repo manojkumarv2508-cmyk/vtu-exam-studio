@@ -493,27 +493,55 @@ export function QuestionBankView({
               </div>
             )}
 
-            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 space-y-4">
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 space-y-4">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
-                {hasVisuals ? "03." : "02."} DETAILED TEXTBOOK THEORY (EXAM-WRITEABLE 10-MARK ANSWER)
+                {hasVisuals ? "03." : "02."} CLEAR 10-MARK EXAM ANSWER (STEP-BY-STEP &amp; WRITE-READY)
               </div>
-              <div className="space-y-3.5">
+              <div className="divide-y divide-neutral-200/70 dark:divide-neutral-800/80">
                 {activeQuestion.fullAnswer.workingSteps.map((step, i) => {
-                  const colonIdx = step.indexOf(":");
-                  const hasLead = colonIdx > 0 && colonIdx < 68;
+                  const lines = step.split("\n").map((l) => l.trim()).filter(Boolean);
+                  const leadLine = lines[0] || step;
+                  const subLines = lines.slice(1);
+                  const colonIdx = leadLine.indexOf(":");
+                  const hasLead = colonIdx > 0 && colonIdx < 78;
                   return (
-                    <p key={i} className="text-sm sm:text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">
-                      {hasLead ? (
-                        <>
-                          <strong className="font-semibold text-neutral-950 dark:text-white">
-                            {step.slice(0, colonIdx + 1)}
-                          </strong>
-                          {step.slice(colonIdx + 1)}
-                        </>
-                      ) : (
-                        step
+                    <div key={i} className="py-3.5 first:pt-0 last:pb-0 space-y-2">
+                      <p className="text-sm sm:text-[15px] leading-relaxed text-neutral-800 dark:text-neutral-200">
+                        {hasLead ? (
+                          <>
+                            <strong className="font-semibold text-neutral-950 dark:text-white">
+                              {leadLine.slice(0, colonIdx + 1)}
+                            </strong>
+                            {leadLine.slice(colonIdx + 1)}
+                          </>
+                        ) : (
+                          leadLine
+                        )}
+                      </p>
+                      {subLines.length > 0 && (
+                        <ul className="space-y-1.5 pl-4 border-l border-neutral-300 dark:border-neutral-700">
+                          {subLines.map((sub, j) => {
+                            const clean = sub.replace(/^[•\-]\s*/, "");
+                            const sc = clean.indexOf(":");
+                            const subHasLead = sc > 0 && sc < 42;
+                            return (
+                              <li key={j} className="text-xs sm:text-sm leading-relaxed text-neutral-700 dark:text-neutral-300">
+                                {subHasLead ? (
+                                  <>
+                                    <span className="font-semibold text-neutral-950 dark:text-neutral-100">
+                                      {clean.slice(0, sc + 1)}
+                                    </span>
+                                    {clean.slice(sc + 1)}
+                                  </>
+                                ) : (
+                                  clean
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
                       )}
-                    </p>
+                    </div>
                   );
                 })}
               </div>
