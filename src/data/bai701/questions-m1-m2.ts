@@ -25,11 +25,17 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     priority: "4-of-4",
     whyImportant: "Appeared in ALL 4 VTU papers (100% frequency). Easy 6–10 mark anchor question with a clear block diagram + comparison table.",
     diagramId: "ml-vs-dl",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-1-1-ml-vs-dl.png",
+      figureLabel: "Figure 1.1: Conventional ML vs. Deep Learning Feature Pipeline",
+      videoPage: "Page 2 (Q1.1)",
+    },
     crashBullets: [
       "Shallow ML (SVM, Decision Trees, Logistic Regression) needs manual, hand-crafted feature extraction before classification.",
       "Deep Learning learns hierarchical representations end-to-end directly from raw pixels/text/audio across multiple hidden layers.",
       "Early layers learn low-level edges/textures; deeper layers compose shapes, object parts, and semantics.",
       "DL scales up in accuracy with massive datasets & GPUs, whereas shallow ML plateaus early.",
+      "Interpretability & Compute (Video Q1.1): Shallow ML offers transparent weights/tree splits on CPUs; DL operates mostly as a black-box needing GPUs/TPUs.",
       "Always draw the two-row pipeline diagram: [Input → Handcrafted Features → Classifier] vs [Input → Layer 1..N Features + Classifier].",
     ],
     fullAnswer: {
@@ -84,6 +90,11 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     withinPaperNotes: "Asked in both Q1 and Q2 choices in Dec 24/Jan 25 and Jun/Jul 26!",
     priority: "4-of-4",
     whyImportant: "Appeared in ALL 4 papers (multiple times within the same paper!). Central Chapter 8 topic in Module 1.",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-1-3-opt-obstacles.png",
+      figureLabel: "Figure 1.3: Key Optimization Obstacles — Ill-Conditioning, Saddle Points, and Cliffs",
+      videoPage: "Page 5 (Q1.5)",
+    },
     crashBullets: [
       "1. Ill-Conditioning: Steep curvature in one direction & flat in another causes SGD to oscillate across valleys instead of moving toward the minimum.",
       "2. Local Minima & Model Identifiability: Non-convex loss surfaces have countless equivalent minima (weight symmetries); saddle points are far more common in high dimensions.",
@@ -136,7 +147,7 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     crashBullets: [
       "MLE decomposes into a sum over m examples: θ_ML = arg max_θ ∑ log p_model(x^(i), y^(i); θ), allowing gradient estimation from a subset.",
       "Batch GD uses all m samples per update (stable, exact gradient, slow & memory-heavy). SGD uses 1 sample (fast updates, noisy, escapes shallow minima). Mini-batch uses b samples (32–256).",
-      "6 Factors choosing mini-batch size: (1) Larger batches give more accurate gradient estimates with sublinear returns; (2) Very small batches underutilize GPU/multicore vectorization; (3) Memory scales with batch size; (4) GPU hardware prefers powers of 2 (32, 64, 128, 256); (5) Small batches add regularizing noise that improves generalization; (6) Compute architecture constraints.",
+      "6 Factors choosing mini-batch size: (1) Larger batches give more accurate gradient estimates with sublinear returns; (2) Very small batches underutilize GPU/multicore vectorization; (3) Memory scales with batch size; (4) GPU hardware prefers powers of 2 (32, 64, 128, 256); (5) Small batches add regularizing noise that improves generalization; (6) Learning-rate coupling (larger batches allow higher LR, while small noisy batches require smaller LR).",
     ],
     crashFormula: "θ_ML = arg max_θ Σ_{i=1..m} log p_model(x^(i), y^(i); θ)",
     fullAnswer: {
@@ -188,12 +199,17 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
     totalPapersInDataset: 4,
     priority: "4-of-4",
     whyImportant: "Appeared in ALL 4 papers in different combinations (ML paradigms, Why DL, DNN classification snippet).",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-1-4-ai-ml-dl.png",
+      figureLabel: "Figure 1.4: AI ⊃ ML ⊃ DL Hierarchy and Layered Digit Classification",
+      videoPage: "Page 6 (Q1.7)",
+    },
     crashBullets: [
       "Supervised Learning: Labeled (x, y) pairs → classification (spam detection) & regression (house price).",
       "Unsupervised Learning: Unlabeled x only → clustering (k-means), dimensionality reduction (PCA), density estimation.",
       "Semi-Supervised Learning: Few labeled + many unlabeled samples (e.g., medical scans where labeling is expensive).",
-      "Reinforcement Learning: Agent learns via rewards/penalties from environment interaction.",
-      "Why DL: Big data availability, GPU/TPU compute, automatic feature hierarchy, superior accuracy in vision/NLP/speech.",
+      "Reinforcement Learning: Agent learns via rewards/penalties from environment interaction (robotics, Atari/Go).",
+      "Why DL & Video Q1.3 Binary Classifier: Big data + GPU/TPU + automatic feature hierarchy; Q1.3 uses make_classification → Dense(64, relu) → Dense(32, relu) → Dense(16, relu) → Dense(1, sigmoid) with binary_crossentropy & Adam.",
     ],
     fullAnswer: {
       definition:
@@ -208,22 +224,30 @@ export const M1_M2_QUESTIONS: QuestionItem[] = [
       ],
       mathOrCode: `import tensorflow as tf
 from tensorflow.keras import layers, models
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
 
-# Deep Neural Network for Digit / Multi-Class Classification (e.g., Fig. 1.3 MNIST 28x28)
-model = models.Sequential([
+# 1. Video Q1.3: Binary Classification DNN on Synthetic Tabular Dataset
+X, y = make_classification(n_samples=1000, n_features=20, n_classes=2, random_state=42)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+bin_model = models.Sequential([
+    layers.Dense(64, activation='relu', input_shape=(20,)),
+    layers.Dense(32, activation='relu'),
+    layers.Dense(16, activation='relu'),
+    layers.Dense(1, activation='sigmoid')
+])
+bin_model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+bin_model.fit(X_train, y_train, epochs=15, batch_size=32, validation_split=0.1)
+
+# 2. Multi-Class Digit Classifier (Fig. 1.4 / 28x28 MNIST -> 10 Softmax classes)
+mnist_model = models.Sequential([
     layers.Flatten(input_shape=(28, 28)),
     layers.Dense(256, activation="relu"),
     layers.Dropout(0.2),
     layers.Dense(128, activation="relu"),
     layers.Dense(10, activation="softmax")
 ])
-
-model.compile(
-    optimizer="adam",
-    loss="sparse_categorical_crossentropy",
-    metrics=["accuracy"]
-)
-# model.fit(x_train, y_train, epochs=10, batch_size=64, validation_split=0.1)`,
+mnist_model.compile(optimizer="adam", loss="sparse_categorical_crossentropy", metrics=["accuracy"])`,
       applicationsAndLimits: [
         "Main Challenges (PDF Sec. 1.6, pp. 9–10): High-parameter non-convex optimization is ill-posed; scarce labeled data in niche fields remains hard; retraining/reassessment is required when transferring across distinct tasks.",
       ],
@@ -352,13 +376,21 @@ True Risk (Ideal):   J*(θ) = E_{(x,y)~p_data}[ L(f(x;θ), y) ]                 
         "2. Convolution vs Cross-Correlation (PDF p. 7, Eq. 2.3): True mathematical convolution flips kernel K relative to input A. If K is NOT flipped, the operation is Cross-Correlation: F(i, j) = ∑_m ∑_n A(i + m, j + n) K(m, n). Many CNN libraries implement cross-correlation directly under the name 'convolution' because it computes simple inner products at every spatial location without indexing reversals.",
         "3. Output Feature Map Size Formula (PDF p. 10): Given input width A (or W), filter size K (or F), zero padding P, and stride S, each filter outputs a spatial map of dimension O = ((A − K + 2P) / S) + 1. Textbook numerical example (p. 10): 128×128 input with 5 filters of 5×5, S=1, P=0 yields ((128 − 5 + 0)/1) + 1 = 124, so output volume is 124 × 124 × 5.",
         "4. Step-by-Step Worked 4×4 Matrix Exam Example (Draw in Exam): Let Input A = [[1,2,0,1], [0,1,3,2], [1,0,2,1], [2,1,0,1]], Filter K = [[1,0,1], [0,1,0], [1,0,1]], P=0, S=1. Output size = (4−3)/1 + 1 = 2×2.",
-        "5. Computing All Four Output Cells (Cross-Correlation Inner Products): (0,0) patch [[1,2,0],[0,1,3],[1,0,2]] · K = (1+0+0)+(0+1+0)+(1+0+2) = 5; (0,1) patch [[2,0,1],[1,3,2],[0,2,1]] · K = (2+0+1)+(0+3+0)+(0+0+1) = 7? Wait check arithmetic carefully: 2·1 + 0·0 + 1·1 + 0·1 + 1·3 + 0·2 + 1·0 + 0·2 + 1·1 = (2+1)+(3)+(1) = 7; (1,0) patch [[0,1,3],[1,0,2],[2,1,0]] · K = (0+3)+(0)+(2+0) = 5; (1,1) patch [[1,3,2],[0,2,1],[1,0,1]] · K = (1+2)+(2)+(1+1) = 7 → Output Feature Map F = [[5, 7], [5, 7]].",
-        "6. Physical Meaning & Adding Bias + Nonlinearity (PDF p. 9): Each filter encodes a local pattern such as an edge or corner; adding a bias term b and passing F(i, j) through ReLU produces the final activation map.",
+        "5. Computing All Four Output Cells (Cross-Correlation Inner Products): (0,0) patch [[1,2,0],[0,1,3],[1,0,2]] · K = (1+0+0)+(0+1+0)+(1+0+2) = 5; (0,1) patch [[2,0,1],[1,3,2],[0,2,1]] · K = 2(1)+0(0)+1(1)+0(1)+1(3)+0(2)+1(0)+0(2)+1(1) = 7; (1,0) patch [[0,1,3],[1,0,2],[2,1,0]] · K = (0+3)+(0)+(2+0) = 5; (1,1) patch [[1,3,2],[0,2,1],[1,0,1]] · K = (1+2)+(2)+(1+1) = 7 → Output Feature Map F = [[5, 7], [5, 7]].",
+        "6. Video Q2.4 Vertical-Edge Detector Example (4×4 * 3×3, P=0, S=1): Given I = [[1,2,0,1], [3,1,2,0], [0,1,3,2], [2,0,1,1]] and vertical edge kernel K = [[1,0,-1], [1,0,-1], [1,0,-1]], sliding across valid windows gives Out[0,0] = (1+3+0) − (0+2+3) = −1, Out[0,1] = (2+1+1) − (1+0+2) = +1, Out[1,0] = (3+0+2) − (2+3+1) = −1, Out[1,1] = (1+1+0) − (0+2+1) = −1 → Output Map = [[-1, 1], [-1, -1]].",
+        "7. Physical Meaning & Adding Bias + Nonlinearity (PDF p. 9): Each filter encodes a local pattern such as an edge or corner; adding a bias term b and passing F(i, j) through ReLU produces the final activation map.",
       ],
       mathOrCode: `Convolution (flipped kernel, Eq. 2.1):       F(i,j) = Σ_m Σ_n A(m,n) · K(i−m, j−n)
 Cross-Correlation (no flip, Eq. 2.3):     F(i,j) = Σ_m Σ_n A(i+m, j+n) · K(m,n)
 Output Map Size Formula (PDF p. 10):       O = ⌊(A − K + 2P) / S⌋ + 1
-Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = ((128−5)/1)+1 = 124 → 124×124×5`,
+Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = ((128−5)/1)+1 = 124 → 124×124×5
+
+Video Q2.4 Worked 4×4 Vertical Edge Example (P=0, S=1):
+  Input I = [[1,2,0,1], [3,1,2,0], [0,1,3,2], [2,0,1,1]]
+  Kernel K = [[1,0,-1], [1,0,-1], [1,0,-1]]
+  Out[0,0] = (1+3+0) - (0+2+3) = -1   |  Out[0,1] = (2+1+1) - (1+0+2) = +1
+  Out[1,0] = (3+0+2) - (2+3+1) = -1   |  Out[1,1] = (1+1+0) - (0+2+1) = -1
+  Final Output Feature Map = [[-1, 1], [-1, -1]]`,
       applicationsAndLimits: [
         "Used across digital signal processing, statistics, NLP (1D), computer vision (2D), speech spectrograms, and video analysis (4D).",
       ],
@@ -388,6 +420,11 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
     priority: "4-of-4",
     whyImportant: "Appeared in ALL 4 papers (6 to 12 marks). Core architecture question across Modules 2 & 3.",
     diagramId: "cnn-stack",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-2-1-cnn-arch.png",
+      figureLabel: "Figure 2.1: Standard Convolutional Neural Network Architecture",
+      videoPage: "Page 7 (Q2.2)",
+    },
     crashBullets: [
       "Input Layer: Holds raw image tensor (H × W × C, e.g., 224×224×3 RGB).",
       "Convolution Layer: Applies learnable K×K filters to extract spatial feature maps (edges → textures → parts).",
@@ -436,6 +473,11 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
     priority: "2-of-4",
     whyImportant: "Predictable, structured 8–10 mark question with 4 crisp equations, output ranges, and plots.",
     diagramId: "activations",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-2-2-activations.png",
+      figureLabel: "Figure 2.2: Comparison of ReLU, Sigmoid, and Tanh Activation Functions",
+      videoPage: "Page 8 (Q2.3)",
+    },
     crashBullets: [
       "Without non-linear activations, stacked layers collapse into a single linear transformation.",
       "ReLU: f(x) = max(0, x), range [0, ∞). Fast, avoids positive-side vanishing gradient; risk of dying ReLU for x < 0.",
@@ -493,6 +535,7 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
     priority: "3-of-4",
     whyImportant: "Appeared in 3/4 papers! Easy timeline story with years, ImageNet error rates, and key innovations from Chapter 2.",
     crashBullets: [
+      "Biological & Early Origins (Video Q2.1): Hubel & Wiesel (1959–1962) discovered simple/complex visual cortex cells; Fukushima (1980) introduced Neocognitron (S-cells & C-cells).",
       "LeNet-5 (1998, LeCun): First practical CNN for handwritten digit recognition (32×32 input, 5×5 filters, average pooling).",
       "AlexNet (2012, Krizhevsky): Won ILSVRC 2012 (15.3% top-5 error); introduced ReLU, Dropout, Data Augmentation, Dual-GPU training.",
       "ZFNet (2013): ILSVRC 2013 winner; shrank AlexNet first layer 11×11 stride 4 → 7×7 stride 2 to retain finer features.",
@@ -552,7 +595,7 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
     crashBullets: [
       "Local Receptive Field: Each CNN neuron connects only to a small K×K local patch instead of the whole image (sparse connectivity).",
       "Weight Sharing: The same kernel weights slide across the entire spatial plane → massive parameter reduction + shift equivariance.",
-      "Subsampling (Pooling): Max or Average pooling shrinks feature map size, cuts compute, and adds translation invariance.",
+      "Subsampling (Pooling, Video Q2.5): Max or Average pooling shrinks feature map size, cuts compute, and adds translation invariance (on [[1,5],[2,4]]: Max = 5, Avg = 3.0).",
       "Stride (S): Step size of kernel shift. S=1 preserves detail; S=2 halves output dimensions.",
       "Padding (P): Adding zeros around borders ('same' padding preserves spatial size and retains edge pixel information).",
       "CNN vs FC: For a 200×200 RGB image to 100 units, FC needs 12M weights per layer vs a few thousand in CNN.",
@@ -598,6 +641,7 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
       "Parallel branches inside an Inception block: 1×1 conv, 3×3 conv, 5×5 conv, and 3×3 max pooling, concatenated depth-wise.",
       "1×1 convolutions act as dimensionality-reduction bottlenecks before 3×3 and 5×5 layers to slash FLOPs.",
       "Replaced massive FC layers with Global Average Pooling → only ~5M–6.8M parameters (12× fewer than AlexNet!).",
+      "ResNet Extension (Video Q3.5): Introduces identity skip connections H(x) = F(x) + x so gradients flow directly across 152+ layers without degradation.",
     ],
     fullAnswer: {
       definition:
@@ -662,6 +706,11 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
       pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
       pdfPage: "2 & 5 (Q1.2 & Q1.7)",
       sectionLabel: "Video Q1.2 & Q1.7 · How Deep Learning Works, AI/ML/DL Hierarchy & Major Challenges",
+    },
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-1-2-dl-loop.png",
+      figureLabel: "Figure 1.2: Deep Learning Forward Propagation, Loss Evaluation, and Backpropagation Loop",
+      videoPage: "Page 3 (Q1.2)",
     },
     module: 1,
     topic: "How Deep Learning Works, AI vs ML vs DL & Major DL Challenges",

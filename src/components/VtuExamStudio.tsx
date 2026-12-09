@@ -227,7 +227,23 @@ export function VtuExamStudio() {
       {!warRoomFocus && (
         <header className="sticky top-0 z-40 border-b border-neutral-200 dark:border-neutral-900 bg-white/95 dark:bg-black/95 backdrop-blur">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusedQuestionId(null);
+                  setActiveTab("sprint");
+                }}
+                title="Karvish — Build Systems That Scale"
+                className="cursor-pointer shrink-0 rounded-lg bg-black border border-neutral-200 dark:border-neutral-800 overflow-hidden p-0.5 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/karvish-logo.jpg"
+                  alt="Karvish logo"
+                  className="h-9 w-9 sm:h-10 sm:w-10 object-cover rounded-[5px]"
+                />
+              </button>
               <select
                 value={activeCode}
                 onChange={(e) => {

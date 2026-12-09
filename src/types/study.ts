@@ -54,6 +54,12 @@ export interface TextbookSource {
   screenshotPath?: string;
 }
 
+export interface VideoDiagramSource {
+  imagePath: string;
+  figureLabel: string;
+  videoPage: string;
+}
+
 export interface QuestionItem {
   id: string;
   module: number;
@@ -68,6 +74,7 @@ export interface QuestionItem {
   whyImportant: string;
   diagramId?: DiagramId;
   textbookSource?: TextbookSource;
+  videoDiagram?: VideoDiagramSource;
   crashBullets: string[];
   crashFormula?: string;
   fullAnswer: QuestionFullAnswer;

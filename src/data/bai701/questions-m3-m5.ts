@@ -24,6 +24,11 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
     priority: "3-of-4",
     whyImportant: "Appeared in 3/4 papers! Memorizing the exact 32→28→14→10→5→120→84→10 progression guarantees easy 8–10 marks.",
     diagramId: "lenet5",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-3-1-lenet5.png",
+      figureLabel: "Figure 3.1: LeNet-5 Layer-by-Layer Architecture (32×32 → 10)",
+      videoPage: "Page 9 (Q3.3)",
+    },
     crashBullets: [
       "Input: 32 × 32 × 1 grayscale digit image.",
       "C1: 6 filters of 5×5 (stride 1) → 28 × 28 × 6.",
@@ -83,6 +88,11 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
     priority: "3-of-4",
     whyImportant: "Appeared in 2/4 papers (3 total appearances across Q5/Q6) and is a favorite 10-mark architecture diagram question.",
     diagramId: "alexnet",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-3-2-alexnet.png",
+      figureLabel: "Figure 3.2: AlexNet Architecture & 2012 Innovations (224×224×3 → 1000)",
+      videoPage: "Page 10 (Q3.4)",
+    },
     crashBullets: [
       "8 learned layers: 5 Convolutional layers + 3 Fully Connected layers + 1000-way Softmax.",
       "Input: 224×224×3 RGB image (split across 2 GPUs in the original 2012 GTX 580 paper).",
@@ -134,6 +144,7 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
       "Chain Rule Core: ∂L/∂W_l = (∂L/∂a_l) · (∂a_l/∂z_l) · (∂z_l/∂W_l).",
       "Conv Backprop: Gradient w.r.t. filter K is convolution of input X with upstream error δ; gradient w.r.t. input is full convolution with flipped filter rot180(K).",
       "Pooling Backprop: Max-pool routes gradient ONLY to the winning max pixel; Avg-pool splits gradient equally across window.",
+      "Video Q3.1 CIFAR-10 CNN Program: Normalize /255.0 → Conv2D(32,3×3,same,ReLU) → MaxPool(2×2) → Conv2D(64,3×3,same,ReLU) → MaxPool(2×2) → Flatten → Dense(128,ReLU) → Dropout(0.5) → Dense(10,Softmax), Adam + sparse_categorical_crossentropy.",
     ],
     crashFormula: "δ^(l) = ((W^(l+1))ᵀ δ^(l+1)) ⊙ f'(z^(l))  ;  W ← W − η ∂L/∂W",
     fullAnswer: {
@@ -148,6 +159,25 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
         "6. Backpropagation Through Convolutional Layers (C3 & C1): Activation derivatives (ReLU'(x) = 1 for x > 0 else 0) mask negative pre-activations. Error propagated to an earlier feature map k is the full convolution of the next layer's delta map with the 180°-flipped filter: e_k = ∑_l δ_l * w_{l,k}(flipped 180°). Filter weight gradients are computed by correlating input feature maps with δ_l across shared spatial positions.",
         "7. Weight Update via Gradient Descent: Once ∂E/∂w is known for every kernel element and bias across the mini-batch, parameters are updated against the gradient: w_new = w_old − μ (∂E/∂w) (or via Momentum / Adam), and the cycle repeats over epochs until validation error converges.",
       ],
+      mathOrCode: `import tensorflow as tf
+from tensorflow.keras import layers, models
+
+# Video Q3.1: End-to-End CNN Image Classifier on CIFAR-10 (32x32 RGB, 10 classes)
+(X_tr, y_tr), (X_te, y_te) = tf.keras.datasets.cifar10.load_data()
+X_tr, X_te = X_tr / 255.0, X_te / 255.0
+
+cnn = models.Sequential([
+    layers.Conv2D(32, (3, 3), activation='relu', padding='same', input_shape=(32, 32, 3)),
+    layers.MaxPooling2D((2, 2)),
+    layers.Conv2D(64, (3, 3), activation='relu', padding='same'),
+    layers.MaxPooling2D((2, 2)),
+    layers.Flatten(),
+    layers.Dense(128, activation='relu'),
+    layers.Dropout(0.5),
+    layers.Dense(10, activation='softmax')
+])
+cnn.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])
+# cnn.fit(X_tr, y_tr, epochs=10, batch_size=64, validation_split=0.1)`,
       applicationsAndLimits: [
         "Exam Tip (Sec. 3.2–3.3): Mention both Softmax Jacobian derivatives (i = k vs i ≠ k), how max pooling routes gradients via argmax indices, and the 180° kernel flip when backpropagating errors through convolution.",
         "Practical Note: Training deep CNNs smoothly also relies on mini-batches (50–256 samples) and batch normalization to keep gradient magnitudes well-conditioned.",
@@ -335,6 +365,11 @@ lstm_model.compile(optimizer="adam", loss="mse")
     priority: "4-of-4",
     whyImportant: "100% FREQUENCY! Asked as Q7(a) in ALL FOUR VTU papers. Highest-confidence question in Module 4.",
     diagramId: "rnn-unfold",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-4-1-unfold-rnn.png",
+      figureLabel: "Figure 4.1: Rolled vs. Unfolded RNN Across Time Steps (t−1, t, t+1)",
+      videoPage: "Page 13 (Q4.1)",
+    },
     crashBullets: [
       "Recurrence equation: h^(t) = f(h^(t-1), x^(t); θ) = tanh(W h^(t-1) + U x^(t) + b).",
       "Unfolding expands the cyclic folded loop across time steps t = 1, 2, ..., τ into a directed acyclic computational graph (DAG).",
@@ -384,6 +419,11 @@ lstm_model.compile(optimizer="adam", loss="mse")
     priority: "4-of-4",
     whyImportant: "100% FREQUENCY! Appeared in ALL 4 VTU papers (often split across Q8). Must know cell diagram + gates.",
     diagramId: "lstm-gru",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-4-3-lstm.png",
+      figureLabel: "Figure 4.3: LSTM Memory Cell with Forget, Input, and Output Gates",
+      videoPage: "Page 14 (Q4.4)",
+    },
     crashBullets: [
       "Vanilla RNNs fail on long-term dependencies because repeated multiplication by W causes vanishing/exploding gradients.",
       "LSTM introduces a Cell State (s_t / C_t) acting as a linear 'constant error carousel' controlled by 3 sigmoid gates:",
@@ -444,6 +484,11 @@ lstm_model.compile(optimizer="adam", loss="mse")
     priority: "3-of-4",
     whyImportant: "Appeared in 3/4 papers! Simple twin-track diagram (forward h_t + backward g_t) earns full diagram marks.",
     diagramId: "brnn",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-4-2-brnn.png",
+      figureLabel: "Figure 4.2: Bidirectional RNN (Forward h_t + Backward g_t States)",
+      videoPage: "Page 13 (Q4.2)",
+    },
     crashBullets: [
       "Causal (standard) RNNs compute output y_t using ONLY past & present inputs x_1..x_t, ignoring future context x_{t+1}..x_T.",
       "BRNN runs two independent recurrent layers: a Forward RNN (h^(t) from t=1→T) and a Backward RNN (g^(t) from t=T→1).",
@@ -496,7 +541,7 @@ lstm_model.compile(optimizer="adam", loss="mse")
       "  3. Hidden state → Output (matrix V)",
       "Deep RNNs make any/all of these 3 transformations multi-layered (adding intermediate hidden layers).",
       "Problem: Adding depth inside the hidden-to-hidden loop stretches the shortest path between time t and t+k, worsening vanishing gradients.",
-      "Role of Skip Connections: Bypass intermediate non-linear layers along the time path, keeping shortest gradient path length O(1) across time steps!",
+      "Role of Skip Connections: Bypass intermediate non-linear layers along the time path—including d-step dilated/coarse skip connections cutting shortest path length from O(T) down to O(log T) (or O(1) across per-step layers)!",
     ],
     fullAnswer: {
       definition:
@@ -636,6 +681,11 @@ lstm_model.compile(optimizer="adam", loss="mse")
     priority: "3-of-4",
     whyImportant: "Core Module 5 foundation! Draw the Agent–Environment loop + Mouse-in-Maze state-action-reward story.",
     diagramId: "rl-loop",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-5-1-rl-loop.png",
+      figureLabel: "Figure 5.1: Agent–Environment Markov Feedback Loop (Mouse-in-Maze)",
+      videoPage: "Page 17 (Q5.1)",
+    },
     crashBullets: [
       "5 Core Components: Agent (learner), Environment (world), State (s_t), Action (a_t), Scalar Reward (r_t), and Policy π(s) → a.",
       "Loop: At step t, agent observes state s_t → picks action a_t → environment transitions to s_{t+1} and returns reward r_t.",
@@ -989,6 +1039,11 @@ lstm_model.compile(optimizer="adam", loss="mse")
     totalPapersInDataset: 4,
     priority: "3-of-4",
     whyImportant: "Video Passing Package Q3.6 (IPCC Practical–Theory Link Experiment #4)—high-probability 10M theory + Keras code question.",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-3-3-autoencoder.png",
+      figureLabel: "Figure 3.3: Symmetric Autoencoder Bottleneck Architecture (784 → 32 → 784)",
+      videoPage: "Page 12 (Q3.6)",
+    },
     crashBullets: [
       "Unsupervised Reconstruction Network: Learns to reconstruct input x̂ ≈ x through a narrow low-dimensional bottleneck (Latent Space z).",
       "Encoder–Bottleneck–Decoder Flow: Input (784) → Dense(128, ReLU) → Latent z Dense(32, ReLU) → Dense(128, ReLU) → Output x̂ Dense(784, Sigmoid).",
@@ -1142,6 +1197,11 @@ text_model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accur
     totalPapersInDataset: 4,
     priority: "3-of-4",
     whyImportant: "Video Passing Package Q4.7 (Figure 4.4)—essential Module 4 bridge from Chapter 10 RNNs to modern translation & attention.",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-4-4-seq2seq-attention.png",
+      figureLabel: "Figure 4.4: Encoder–Decoder Seq2Seq Architecture with Dynamic Attention",
+      videoPage: "Page 16 (Q4.7)",
+    },
     crashBullets: [
       "Seq2Seq Problem: Maps a variable-length input sequence x_1..x_T (e.g., English) to a variable-length output sequence y_1..y_M (e.g., French) where T ≠ M.",
       "Vanilla Encoder–Decoder Bottleneck: Encoder RNN compresses the entire input into a single fixed vector c = h_T; on long sentences, early words get forgotten before decoding finishes.",
@@ -1181,6 +1241,11 @@ text_model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accur
     totalPapersInDataset: 4,
     priority: "3-of-4",
     whyImportant: "Video Passing Package Q5.5 (MQP Q10c / Practical Experiment #8)—the exact Module 5 Python coding question.",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-5-2-grid-world.png",
+      figureLabel: "Figure 5.2: 4×4 Grid World Navigation Problem (Start → Wall Avoid → +10 Goal)",
+      videoPage: "Page 18 (Q5.5)",
+    },
     crashBullets: [
       "Environment Setup: 4 × 4 grid; Start (0,0), Wall obstacle at (1,1), Goal (3,3) giving +10 reward; −1 step penalty enforces shortest path.",
       "Q-Table Shape: Q = np.zeros((4, 4, 4)) storing values for 16 cells × 4 actions (Up, Down, Left, Right).",
@@ -1235,6 +1300,11 @@ for ep in range(300):
     totalPapersInDataset: 4,
     priority: "3-of-4",
     whyImportant: "Video Passing Package Q5.6 (Figure 5.3)—direct answer to why naive neural Q-learning diverges and how DQN stabilizes Atari agents.",
+    videoDiagram: {
+      imagePath: "/video-diagrams/fig-5-3-dqn.png",
+      figureLabel: "Figure 5.3: DQN Stabilization via Experience Replay Buffer & Target Network (θ⁻)",
+      videoPage: "Page 19 (Q5.6)",
+    },
     crashBullets: [
       "What DQN Does: Combines Q-Learning with a Deep CNN to approximate Q(s, a; θ) directly from high-dimensional raw inputs (e.g., Atari pixel frames).",
       "Why Naive Neural Q-Learning Diverges: (1) Consecutive frames are strongly correlated (violates i.i.d. SGD assumptions); (2) Target y = r + γ max Q(s',a'; θ) shifts on every update ('chasing a moving target').",

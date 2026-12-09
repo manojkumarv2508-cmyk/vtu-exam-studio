@@ -275,6 +275,73 @@ export function QuestionBankView({
               ))}
             </ul>
 
+            {activeQuestion.fullAnswer.mathOrCode && (
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-950 text-neutral-100 p-4 sm:p-5 overflow-x-auto">
+                <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-400 mb-2.5">
+                  CODE / EQUATIONS / WORKED STEPS
+                </div>
+                <pre className="font-mono text-xs leading-relaxed whitespace-pre">
+                  {activeQuestion.fullAnswer.mathOrCode}
+                </pre>
+              </div>
+            )}
+
+            {activeQuestion.fullAnswer.comparisonTable && (
+              <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-neutral-100 dark:bg-neutral-900">
+                    <tr>
+                      {activeQuestion.fullAnswer.comparisonTable.headers.map((h, i) => (
+                        <th key={i} className="px-4 py-2.5 font-semibold">
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+                    {activeQuestion.fullAnswer.comparisonTable.rows.map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {row.map((cell, cIdx) => (
+                          <td key={cIdx} className="px-4 py-2.5">
+                            {cell}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {activeQuestion.videoDiagram && (
+              <div className="space-y-2.5 pt-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+                    VIDEO PASSING PACKAGE DIAGRAM · {activeQuestion.videoDiagram.videoPage}
+                  </div>
+                  <div className="text-xs font-mono text-neutral-500">
+                    {activeQuestion.videoDiagram.figureLabel}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setZoomedSrc(activeQuestion.videoDiagram?.imagePath || null)}
+                  className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
+                  title="Click to enlarge video diagram"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={activeQuestion.videoDiagram.imagePath}
+                    alt={`${activeQuestion.topic} — ${activeQuestion.videoDiagram.figureLabel}`}
+                    className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
+                  />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
+                    <Maximize2 className="w-3 h-3" /> Enlarge
+                  </span>
+                </button>
+              </div>
+            )}
+
             {tb?.screenshotPath && (
               <div className="space-y-2.5 pt-2">
                 <div className="flex items-center justify-between gap-2">
@@ -315,7 +382,9 @@ export function QuestionBankView({
           </div>
         )}
 
-        {readerTab === "full" && (
+        {readerTab === "full" && (() => {
+          const hasVisuals = Boolean(activeQuestion.videoDiagram || tb?.screenshotPath || activeQuestion.diagramId);
+          return (
           <div className="space-y-6 text-sm sm:text-base leading-relaxed text-neutral-800 dark:text-neutral-200">
             <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-2">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
@@ -324,47 +393,79 @@ export function QuestionBankView({
               <p>{activeQuestion.fullAnswer.definition}</p>
             </div>
 
-            {tb?.screenshotPath && (
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
-                    TEXTBOOK PDF DIAGRAM · PAGE {tb.pdfPage}
-                  </div>
-                  {tb.figureLabel && (
-                    <div className="text-xs font-mono text-neutral-500">{tb.figureLabel}</div>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setZoomedSrc(tb.screenshotPath || null)}
-                  className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
-                  title="Click to enlarge diagram"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={tb.screenshotPath}
-                    alt={`${activeQuestion.topic} diagram from ${tb.pdfName} page ${tb.pdfPage}`}
-                    className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
-                  />
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
-                    <Maximize2 className="w-3 h-3" /> Enlarge
-                  </span>
-                </button>
-              </div>
-            )}
-
-            {activeQuestion.diagramId && (
-              <div className="space-y-2">
+            {hasVisuals && (
+              <div className="space-y-4">
                 <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
-                  02. DIAGRAM
+                  02. DIAGRAMS
                 </div>
-                <DiagramRenderer diagramId={activeQuestion.diagramId} />
+
+                {activeQuestion.videoDiagram && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                        VIDEO PASSING PACKAGE DIAGRAM · {activeQuestion.videoDiagram.videoPage}
+                      </div>
+                      <div className="text-xs font-mono text-neutral-500">
+                        {activeQuestion.videoDiagram.figureLabel}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setZoomedSrc(activeQuestion.videoDiagram?.imagePath || null)}
+                      className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
+                      title="Click to enlarge video diagram"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={activeQuestion.videoDiagram.imagePath}
+                        alt={`${activeQuestion.topic} — ${activeQuestion.videoDiagram.figureLabel}`}
+                        className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
+                      />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
+                        <Maximize2 className="w-3 h-3" /> Enlarge
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {tb?.screenshotPath && (
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                        TEXTBOOK PDF DIAGRAM · PAGE {tb.pdfPage}
+                      </div>
+                      {tb.figureLabel && (
+                        <div className="text-xs font-mono text-neutral-500">{tb.figureLabel}</div>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setZoomedSrc(tb.screenshotPath || null)}
+                      className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
+                      title="Click to enlarge diagram"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={tb.screenshotPath}
+                        alt={`${activeQuestion.topic} diagram from ${tb.pdfName} page ${tb.pdfPage}`}
+                        className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
+                      />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
+                        <Maximize2 className="w-3 h-3" /> Enlarge
+                      </span>
+                    </button>
+                  </div>
+                )}
+
+                {activeQuestion.diagramId && (
+                  <DiagramRenderer diagramId={activeQuestion.diagramId} />
+                )}
               </div>
             )}
 
             <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 sm:p-6 space-y-4">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
-                03. DETAILED TEXTBOOK THEORY (EXAM-WRITEABLE 10-MARK ANSWER)
+                {hasVisuals ? "03." : "02."} DETAILED TEXTBOOK THEORY (EXAM-WRITEABLE 10-MARK ANSWER)
               </div>
               <div className="space-y-3.5">
                 {activeQuestion.fullAnswer.workingSteps.map((step, i) => {
@@ -437,7 +538,8 @@ export function QuestionBankView({
               </ul>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         {readerTab === "notes" && (
           <div className="space-y-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
