@@ -563,7 +563,7 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
       workingSteps: [
         "1. Local Receptive Field (PDF pp. 8–9): Instead of connecting each hidden neuron to the entire image, it connects only to a small local spatial patch matching the filter size (e.g., 3×3 or 5×5). This sparse connectivity lets early neurons detect localized edges, corners, and endpoints.",
         "2. Weight Sharing (PDF p. 8): The same learnable filter weights are slid across every receptive field across the spatial plane. If an edge-detector kernel works in the top-left corner, sharing its weights detects edges anywhere in the image—massively reducing trainable parameters and memory.",
-        "3. Subsampling / Pooling (PDF pp. 8, 13–14, Fig. 2.10): Reduces the spatial dimensions of convolutional feature maps by summarizing each neighborhood (most commonly 2×2 Max-Pooling taking the maximum of 4 activations, or Average / L2-norm Pooling). The intuition is that confirming whether a feature was detected matters more than its exact pixel coordinate.",
+        "3. Subsampling / Pooling & Max vs Average Pooling (PDF pp. 8, 13–14, Fig. 2.10): Reduces spatial dimensions by summarizing each neighborhood. Max Pooling outputs the maximum activation in each k × k window (preserving sharp edges and strongest detections), whereas Average Pooling computes the arithmetic mean (smoothing background context). For example, on the 2 × 2 window [[1, 5], [2, 4]], Max Pooling outputs 5 while Average Pooling outputs (1+5+2+4)/4 = 3.0.",
         "4. Filter Size & Number of Filters Hyperparameters (PDF p. 10): Conventional filter sizes lie between 3×3 and 11×11 (independent of image size). Each filter produces one dedicated feature map (e.g., AlexNet Layer 1 uses 96 filters of 11×11; VGGNet uses 96 of 7×7 or 64 filters).",
         "5. Stride Hyperparameter (PDF p. 10): Defines how many pixels the filter jumps between receptive fields (S=1 steps pixel by pixel). Too large a stride reduces spatial overlap and shrinks output dimensions aggressively.",
         "6. Zero Padding Hyperparameter (PDF p. 10): Pads image borders with zeros to preserve edge pixel contributions and maintain desired output spatial volume, governed by O = ((A − K + 2P)/S) + 1.",
@@ -653,6 +653,98 @@ Textbook 128×128 Example (PDF p. 10):      5 filters of 5×5, P=0, S=1 → O = 
       ],
       applicationsAndLimits: [
         "Why It Matters for Exams: Explains why initialization, over-parameterization, and surrogate losses are theoretically required alongside optimizers.",
+      ],
+    },
+  },
+  {
+    id: "M1-HOW-DL-WORKS",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "2 & 5 (Q1.2 & Q1.7)",
+      sectionLabel: "Video Q1.2 & Q1.7 · How Deep Learning Works, AI/ML/DL Hierarchy & Major Challenges",
+    },
+    module: 1,
+    topic: "How Deep Learning Works, AI vs ML vs DL & Major DL Challenges",
+    question: "Explain how Deep Learning works with a block diagram, illustrate the AI–ML–DL relationship on layered digit classification, and list major Deep Learning challenges.",
+    marksRange: "8–10",
+    appearances: [{ exam: "Dec 2025 / Jan 2026", questionNumbers: ["Q2(a)"], marks: 10 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q1.2 & Q1.7—gives examiners the complete Input → Layers → Loss → Backprop → Optimizer cycle plus AI⊃ML⊃DL digit hierarchy.",
+    diagramId: "ml-vs-dl",
+    crashBullets: [
+      "4-Stage DL Cycle (Q1.2): (1) Input & Layered Transforms (z = Wx + b, a = f(z)) → (2) Loss Function L(y, ŷ) (Cross-Entropy / MSE) → (3) Backpropagation ∂L/∂W via chain rule → (4) Optimizer Update W ← W − η∇_W L.",
+      "AI ⊃ ML ⊃ DL (Q1.7): Artificial Intelligence (broad intelligent systems) ⊃ Machine Learning (pattern learning from data) ⊃ Deep Learning (multi-layer representation learning).",
+      "MNIST Layered Digit Pipeline: 784 raw pixels (28×28) → L1 (Edgelets) → L2 (Loops/Strokes) → L3 (Digit Parts) → Softmax (0–9).",
+      "5 Major DL Challenges: (1) Massive labeled data demand; (2) High GPU compute & energy cost; (3) Overfitting on small sets; (4) Hyperparameter sensitivity; (5) Black-box interpretability & adversarial examples.",
+    ],
+    crashFormula: "Forward: a^(l) = f(W^(l) a^(l-1) + b^(l))  →  Loss L(y, ŷ)  →  Update: W ← W − η ∇_W L",
+    fullAnswer: {
+      definition:
+        "Deep Learning is a subset of Machine Learning (itself a subset of Artificial Intelligence) that stacks multiple non-linear hidden layers to learn hierarchical features directly from raw inputs. As summarized in Q1.2 and Q1.7 of the passing package, training operates through a repeating four-stage loop—forward layered transformation, loss measurement, chain-rule backpropagation, and mini-batch gradient updates.",
+      workingSteps: [
+        "1. AI vs. Machine Learning vs. Deep Learning Hierarchy (Q1.7): Artificial Intelligence encompasses all systems exhibiting intelligent behavior. Machine Learning narrows this to algorithms learning patterns from data without explicit rules (often relying on manual features). Deep Learning specializes ML using deep multi-layer neural networks that learn nested feature hierarchies automatically.",
+        "2. Stage 1 — Input & Layered Forward Transformation (z = Wx + b, a = f(z)): Raw data vectors enter the input layer and flow sequentially through hidden layers. Each layer applies an affine linear combination followed by a non-linear activation (e.g., ReLU) to extract increasingly abstract representations.",
+        "3. Layered Digit Classification Example (MNIST 28×28, Q1.7): Raw 784 pixel intensities pass into Hidden Layer 1 (detecting oriented edges/strokes), Hidden Layer 2 (combining edges into loops and corners), Hidden Layer 3 (identifying digit parts), and an Output Softmax layer emitting 10 calibrated probabilities for digits 0–9.",
+        "4. Stage 2 — Loss Function Evaluation L(y, ŷ): At the output layer, a differentiable objective compares predicted values ŷ against ground truth y—typically Cross-Entropy for classification or Mean Squared Error (MSE) for regression.",
+        "5. Stage 3 & 4 — Backpropagation & Optimizer Update: Backpropagation applies the multivariable chain rule backward from output to input to compute parameter gradients ∂L/∂W, and an optimizer (SGD, Momentum, or Adam) updates weights iteratively via W ← W − η ∇_W L across mini-batches until convergence.",
+        "6. Five Major Deep Learning Challenges (Q1.2): (1) Requires massive labeled training corpora; (2) Heavy GPU/TPU compute and electrical energy costs; (3) Overfitting risk on small datasets; (4) Sensitivity to hyperparameters (learning rate, depth, architecture); (5) Limited 'black-box' interpretability and vulnerability to adversarial input perturbations.",
+      ],
+      applicationsAndLimits: [
+        "Exam Tip (Video Q1.2 & Q1.7): Draw the 4-box forward/backward feedback loop (Input x → Hidden Layers → Prediction ŷ → Loss L(y,ŷ) with Backprop arrow back to Hidden Layers) and concentric AI ⊃ ML ⊃ DL circles.",
+      ],
+    },
+  },
+  {
+    id: "M2-TSHAPE-CONV",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "9 (Q2.6)",
+      sectionLabel: "Video Q2.6 · T-Shape Filter Convolution & Spatial Dimension Derivation",
+    },
+    module: 2,
+    topic: "Convolution with T-Shape Filter & Output Spatial Dimensions",
+    question: "Explain 2D Convolution with a 3×3 T-shape Filter using a worked 4×4 numerical example and derive the output spatial dimension formula.",
+    marksRange: "6–10",
+    appearances: [{ exam: "VTU Syllabus / QB", questionNumbers: ["M2 Q.6"], marks: 8 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q2.6—popular numeric question testing both T-junction feature detection and exact floor dimension math.",
+    diagramId: "conv-operation",
+    crashBullets: [
+      "T-Shape Filter K (3×3): [[1, 1, 1], [0, 1, 0], [0, 1, 0]]—fires highest wherever a horizontal top bar meets a centered vertical stem ('T' junction).",
+      "Output Dimension Formula: O = ⌊(W − K + 2P) / S⌋ + 1 (for square W×W input, K×K kernel, zero-padding P, stride S).",
+      "Worked 4×4 Input (P=0, S=1): Output size = (4 − 3)/1 + 1 = 2 × 2.",
+      "Exact 2×2 Feature Map Result: Out[0,0] = 5 (top-left exact 'T' match!), Out[0,1] = 2, Out[1,0] = 2, Out[1,1] = 3 → [[5, 2], [2, 3]].",
+    ],
+    crashFormula: "O = ⌊(W − K + 2P) / S⌋ + 1   |   T-Filter Output = [[5, 2], [2, 3]]",
+    fullAnswer: {
+      definition:
+        "A T-shape filter is a specialized 3 × 3 convolutional kernel designed to detect vertical stems topped by a horizontal bar ('T' junctions) inside binary or grayscale images. Sliding the kernel across the image produces peak scalar activations strictly at patches matching that geometric 'T' motif (Video Passing Package Q2.6).",
+      workingSteps: [
+        "1. Deriving Output Spatial Dimension Formula: Suppose a 2D input map has width W (and height H), kernel size is K × K, symmetric zero-padding adds P pixels on each edge (effective padded width W + 2P), and the kernel advances by stride S pixels per step. The first window occupies indices [0 .. K−1], leaving W + 2P − K remaining spatial steps divisible into ⌊(W + 2P − K)/S⌋ additional jumps, giving total output dimension O = ⌊(W − K + 2P)/S⌋ + 1.",
+        "2. Setup of Worked Numerical Example: Take binary 4 × 4 input image I, 3 × 3 T-shape filter K, zero-padding P = 0, and stride S = 1. Substituting into the formula yields output size O = (4 − 3 + 0)/1 + 1 = 2, so the resulting feature map is 2 × 2.",
+        "3. Top-Left Patch Out[0, 0] (Exact Match): Multiplying rows 0..2, cols 0..2 of I ([[1,1,1], [0,1,0], [0,1,0]]) element-wise with K ([[1,1,1], [0,1,0], [0,1,0]]) gives (1+1+1) + (0+1+0) + (0+1+0) = 5—the maximum possible score because every '1' aligns with the 'T'.",
+        "4. Top-Right Patch Out[0, 1]: Sliding 1 column right over rows 0..2, cols 1..3 ([[1,1,0], [1,0,0], [1,0,1]]) yields (1+1+0) + 0 + 0 = 2.",
+        "5. Bottom-Left Patch Out[1, 0]: Sliding 1 row down over rows 1..3, cols 0..2 ([[0,1,0], [0,1,0], [0,0,1]]) yields (0+1+0) + (1) + 0 = 2.",
+        "6. Bottom-Right Patch Out[1, 1]: Over rows 1..3, cols 1..3 ([[1,0,0], [1,0,1], [0,1,0]]) yields (1+0+0) + (1) + (1) = 3. Final output feature map = [[5, 2], [2, 3]].",
+      ],
+      mathOrCode: `Input I (4×4)          T-Filter K (3×3)
+[[1, 1, 1, 0],         [[1, 1, 1],
+ [0, 1, 0, 0],          [0, 1, 0],
+ [0, 1, 0, 1],          [0, 1, 0]]
+ [0, 0, 1, 0]]
+
+P = 0, S = 1  →  Output Size = (4 - 3)/1 + 1 = 2×2
+Out[0,0] = (1+1+1) + 1 + 1 = 5   (Strongest T-match!)
+Out[0,1] = (1+1+0) + 0 + 0 = 2
+Out[1,0] = (0+1+0) + 1 + 0 = 2
+Out[1,1] = (1+0+0) + 1 + 1 = 3
+Feature Map = [[5, 2], [2, 3]]`,
+      applicationsAndLimits: [
+        "Exam Tip: Always write out all 4 dot-product sums explicitly so full step-marking is guaranteed.",
       ],
     },
   },

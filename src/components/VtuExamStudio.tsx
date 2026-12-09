@@ -222,6 +222,9 @@ export function VtuExamStudio() {
     setQuestionReturnTab(activeTab === "sprint" ? "sprint" : "questions");
     setFocusedQuestionId(questionId);
     setActiveTab("questions");
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
   };
 
   const handleSaveMockAttempt = (attempt: MockExamAttempt) => {

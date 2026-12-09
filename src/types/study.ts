@@ -8,7 +8,7 @@ export type StudyStatus =
 
 export type PriorityTier = "4-of-4" | "3-of-4" | "2-of-4" | "1-of-4" | "syllabus";
 
-export type PlanId = "5h" | "12h" | "24h";
+export type PlanId = "5h" | "12h" | "24h" | "must";
 
 export type DiagramId =
   | "ml-vs-dl"
@@ -127,6 +127,14 @@ export interface StudyChecklistItem {
   linkedQuestionId?: string;
 }
 
+export interface StudyPlanVideo {
+  title: string;
+  youtubeId: string;
+  watchUrl: string;
+  durationLabel: string;
+  author: string;
+}
+
 export interface StudyPlan {
   id: PlanId;
   title: string;
@@ -134,6 +142,7 @@ export interface StudyPlan {
   totalMinutes: number;
   targetScore: string;
   realityNote: string;
+  video?: StudyPlanVideo;
   blocks: StudyTimeBlock[];
   checklist: StudyChecklistItem[];
 }

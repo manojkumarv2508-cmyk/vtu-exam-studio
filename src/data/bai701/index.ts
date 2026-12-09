@@ -14,6 +14,7 @@ export const BAI701_PACK: SubjectPack = {
   priceInr: 0,
   sourceAudit: [
     "BAI701-Deep-Learning-SnapYT.App.mp4 — 4 complete VTU question papers extracted (Dec 24/Jan 25, Jun/Jul 25, Dec 25/Jan 26, Jun/Jul 26)",
+    "Afnan Marquee Passing Package Video (youtube.com/watch?v=jXD7JUlxLOI) — all 35 Must Complete questions (Q1.1–Q5.8) + practical Python code extracted",
     "BAI701-module-1-textbook (1).pdf — Chapter 1 (DL Intro) & Chapter 8 (Optimization, 30 pages)",
     "BAI701-module-3-textbook (2).pdf — Chapter 2 (CNN Basics & Evolution, 15 pages)",
     "BAI701-module-4-textbook (1).pdf — Chapter 3 (Training CNNs, Optimizers, LeNet/AlexNet, 30 pages)",

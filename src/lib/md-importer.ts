@@ -61,6 +61,12 @@ function makeDefaultPlan(planId: PlanId, totalMinutes: number, questions: Questi
       target: "80+ marks aspiration with full paper simulation",
       note: "Covers both Q-choices per module, mathematical derivations, and a 3-hour mock exam.",
     },
+    must: {
+      title: "Must Complete — Priority Core",
+      badge: "MUST COMPLETE",
+      target: "All essential high-frequency questions across Modules 1–5",
+      note: "Focused checklist of every must-complete question across all 5 modules.",
+    },
   };
 
   const meta = titles[planId];
@@ -159,6 +165,7 @@ export function parseSubjectImport(rawInput: string, fallbackCode?: string): Sub
         "5h": makeDefaultPlan("5h", 300, parsed.questions),
         "12h": makeDefaultPlan("12h", 720, parsed.questions),
         "24h": makeDefaultPlan("24h", 1440, parsed.questions),
+        must: makeDefaultPlan("must", 360, parsed.questions),
       },
     };
   }
@@ -264,6 +271,7 @@ export function parseSubjectImport(rawInput: string, fallbackCode?: string): Sub
       "5h": makeDefaultPlan("5h", 300, questions),
       "12h": makeDefaultPlan("12h", 720, questions),
       "24h": makeDefaultPlan("24h", 1440, questions),
+      must: makeDefaultPlan("must", 360, questions),
     },
   };
 }

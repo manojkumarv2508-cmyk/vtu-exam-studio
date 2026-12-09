@@ -174,7 +174,7 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
     priority: "2-of-4",
     whyImportant: "Direct Section 3.4 question from Module 3 textbook; AdaDelta & Adam specifically asked in June/July 2026.",
     crashBullets: [
-      "Momentum: Accumulates exponentially decaying velocity v_t = γ v_{t-1} + η ∇_t to damp oscillations and speed through flat ravines.",
+      "Momentum & NAG: Momentum adds velocity v_t = γ v_{t-1} + η ∇_t; Nesterov Accelerated Gradient (NAG) evaluates gradient at lookahead position θ − γ v_{t-1} first to brake before overshooting.",
       "AdaGrad: Scales learning rate inversely by √(sum of all past squared gradients); good for sparse features, but learning rate decays to zero.",
       "AdaDelta: Fixes AdaGrad's decaying learning rate by averaging only a fixed window / RMS of recent gradients: w_{t+1} = w_t - (μ / RMS(∇_t)) · ∇_t.",
       "RMSProp: Uses exponentially decaying moving average of squared gradients E[g²]_t = 0.9 E[g²]_{t-1} + 0.1 g_t².",
@@ -186,7 +186,7 @@ export const M3_M5_QUESTIONS: QuestionItem[] = [
         "Gradient descent optimizers (Chapter 3, Sec. 3.4) are algorithms that iteratively update neural network weights w along the negative gradient of the error function E(w). While Batch, Stochastic, and Mini-Batch Gradient Descent use a single fixed step size μ, advanced adaptive optimizers add velocity (Momentum) or track historical gradient magnitudes per weight (AdaGrad, AdaDelta, RMSProp, Adam) to speed up convergence across ill-conditioned valleys and sparse features.",
       workingSteps: [
         "1. Batch, Stochastic & Mini-Batch Gradient Descent: Batch GD computes the exact gradient over all training samples (w ← w − μ ∇E(w)), making it slow and memory-heavy for large datasets. Stochastic GD (SGD) updates after every single sample (noisy but escapes shallow local minima). Mini-Batch GD compromises by updating on batches of 50–256 samples, exploiting vectorized matrix hardware while keeping updates smooth.",
-        "2. SGD with Momentum: Standard SGD oscillates violently across steep canyon walls while progressing slowly along gentle ravines. Momentum accumulates an exponentially decaying velocity of past gradients: v_t = γ v_{t−1} + μ g_t, then updates w_{t+1} = w_t − v_t. Consistent directions amplify speed, while opposite oscillations cancel out.",
+        "2. SGD with Momentum & Nesterov Accelerated Gradient (NAG): Standard SGD oscillates violently across steep canyon walls while progressing slowly along gentle ravines. Momentum accumulates an exponentially decaying velocity of past gradients: v_t = γ v_{t−1} + μ g_t, w_{t+1} = w_t − v_t. Nesterov Accelerated Gradient (NAG) improves Momentum by evaluating the gradient at the anticipated lookahead position ∇E(w_t − γ v_{t−1}) instead of w_t, allowing the optimizer to slow down before overshooting steep turns.",
         "3. AdaGrad (Adaptive Gradient): AdaGrad assigns each parameter w_i its own decaying learning rate by summing all past squared gradients G_i = ∑_{τ=1}^t (∇_i E_τ)² and scaling the update: w_{t+1,i} = w_{t,i} − (μ / √(G_i + ε)) · g_{t,i}. Frequently updated parameters take smaller steps and sparse features retain larger steps, but monotonic accumulation in G_i causes the effective learning rate to shrink toward zero and stall training prematurely.",
         "4. AdaDelta: Designed to cure AdaGrad's vanishing step size, AdaDelta replaces the infinite sum of all squared gradients with a decaying moving RMS window over recent updates and gradients: w_{t+1} = w_t − (μ / RMS(∇_t)) · ∇_t (where a small smoothing term ε avoids division by zero and step units stay matched via past update RMS).",
         "5. RMSProp (Root Mean Square Propagation): Independently proposed by Hinton, RMSProp also prevents AdaGrad's learning rate decay by maintaining an exponential moving average of squared gradients: v_t = ρ v_{t−1} + (1 − ρ) g_t² (or sign-consistent step scaling such as multiplying step size by 1.2 when gradient signs agree and 0.5 when they flip), normalizing updates by √(v_t + ε) so older gradients fade away.",
@@ -688,6 +688,7 @@ lstm_model.compile(optimizer="adam", loss="mse")
       "Naive Algorithm: Pure exploration phase for first N pulls (uniformly), then pure exploitation of highest average arm forever (fails if payouts change or N is wrong).",
       "ε-Greedy Algorithm: With probability (1 - ε) pull current best arm Q_i; with small probability ε (e.g., 0.1) pick a random arm to keep exploring.",
       "Upper Bounding (UCB): Optimism in face of uncertainty—pick arm maximizing U_i = Q_i + C_i, where C_i ∝ √(ln(t)/n_i) is the confidence bonus for rarely tried arms.",
+      "Thompson Sampling: Bayesian approach maintaining Beta/Gaussian reward posteriors per arm, drawing one sample θ_i per arm and pulling argmax_i θ_i.",
     ],
     crashFormula: "U_i = Q_i + C_i   (Expected reward Q_i + Confidence bound bonus C_i)",
     fullAnswer: {
@@ -699,7 +700,7 @@ lstm_model.compile(optimizer="adam", loss="mse")
         "3. ε-Greedy Algorithm: Keeps exploration alive continuously at low cost. At each step, with probability ε (e.g., ε = 0.1, optionally annealed smaller over time), the agent picks one of the k levers uniformly at random (explore); with probability 1 − ε, it selects the lever with highest current empirical average Q_i (exploit).",
         "4. Upper Confidence Bounding (UCB) Concept: Rather than naive random coin-flips, UCB applies 'optimism in the face of uncertainty' to unify exploration and exploitation into a single deterministic selection index: always pick lever i maximizing U_i = Q_i + C_i.",
         "5. UCB Mathematical Formula (Sec. 9.2): Here Q_i is the observed mean reward of lever i, and C_i = K · σ_i / √n_i is its statistical uncertainty margin, where σ_i is the empirical sample standard deviation and n_i is the number of times lever i has been pulled. Under Gaussian assumptions, setting K = 3 covers a 99.99% upper confidence bound.",
-        "6. Self-Regulating Behavior of UCB: Whenever lever i has been tested very few times (small n_i), C_i is large, inflating U_i and forcing exploration of uncertain levers. As n_i grows large, σ_i / √n_i shrinks toward zero, seamlessly transitioning focus onto levers whose true empirical mean Q_i is highest.",
+        "6. Self-Regulating Behavior of UCB & Thompson Sampling: Whenever lever i has been tested very few times (small n_i), C_i is large, inflating U_i and forcing exploration of uncertain levers. As n_i grows large, σ_i / √n_i shrinks toward zero, seamlessly transitioning focus onto levers whose true empirical mean Q_i is highest. Alternatively, Thompson Sampling maintains a Bayesian posterior distribution (e.g., Beta or Gaussian) over each arm's true reward probability, draws one random reward estimate per arm at each round, and pulls the arm with the highest sampled value.",
       ],
       applicationsAndLimits: [
         "Exam Tip (Sec. 9.2): Write the exact equations U_i = Q_i + C_i and C_i = K σ_i / √n_i (explicitly noting K = 3 for 99.99% Gaussian upper bound), explain why the Naive method fails on rare payoffs, and contrast ε-greedy's blind randomness against UCB's targeted uncertainty bonus.",
@@ -969,6 +970,375 @@ lstm_model.compile(optimizer="adam", loss="mse")
       applicationsAndLimits: [
         "Exam Tip (Fig. 9.9 & Fig. 9.11): Mention MuJoCo humanoid/quadruped dimensions (33-D/10-DoF and 29-D/8-DoF), spatial-softmax 92k visuomotor CNN, the exact 5 NAS token choices predicted by the RNN controller on CIFAR-10 validation reward, and both safety examples (cleaning robot wireheading + trolley dilemma).",
         "Overall Summary: Completes all five Chapter 9 Deep RL case studies alongside Sections 9.7–9.8.",
+      ],
+    },
+  },
+  {
+    id: "M3-AUTOENCODER",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "11–12 (Q3.6)",
+      sectionLabel: "Video Q3.6 · Autoencoders for Data Compression & Python Code",
+    },
+    module: 3,
+    topic: "Autoencoders for Image Compression (Python Practical #4)",
+    question: "Explain Autoencoders for data compression (Encoder, Latent Bottleneck, Decoder) and write a Python/Keras implementation on an image dataset.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU BAI701 MQP", questionNumbers: ["Practical #4"], marks: 10 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q3.6 (IPCC Practical–Theory Link Experiment #4)—high-probability 10M theory + Keras code question.",
+    crashBullets: [
+      "Unsupervised Reconstruction Network: Learns to reconstruct input x̂ ≈ x through a narrow low-dimensional bottleneck (Latent Space z).",
+      "Encoder–Bottleneck–Decoder Flow: Input (784) → Dense(128, ReLU) → Latent z Dense(32, ReLU) → Dense(128, ReLU) → Output x̂ Dense(784, Sigmoid).",
+      "Loss Function: Reconstruction MSE loss ||x − x̂||² (or binary cross-entropy for normalized [0, 1] MNIST pixels) trained with Adam.",
+      "Why It Compresses: Forcing 784 pixels through 32 latent units forces the encoder to drop noise and retain essential digit geometry.",
+    ],
+    crashFormula: "z = Encoder(x) ∈ R^d  (d ≪ D),   x̂ = Decoder(z),   min ||x − x̂||²",
+    fullAnswer: {
+      definition:
+        "An Autoencoder is an unsupervised feedforward neural network trained to reconstruct its own input x at the output x̂ after compressing it through a lower-dimensional information bottleneck (latent space z). Because no class labels are needed, Autoencoders serve as nonlinear dimensionality reducers, feature extractors, and denoising compressors (Video Q3.6, Practical #4).",
+      workingSteps: [
+        "1. Architecture Overview (Input → Encoder → Bottleneck z → Decoder → Output x̂): An input vector x (e.g., flattened 28×28 = 784 MNIST pixel intensities normalized to [0, 1]) is compressed step-by-step into a compact code z, then symmetrically expanded back to 784 reconstructed pixels x̂.",
+        "2. Encoder Sub-Network (x → z): Applies shrinking Dense layers with ReLU activations (784 → 128 → 32), mapping raw correlated image pixels into a 32-dimensional latent vector z capturing stroke thickness, tilt, and digit identity.",
+        "3. Compressed Bottleneck (Latent Space z): Restricting bottleneck width (32 units vs 784 inputs, a 24.5× compression ratio) prevents the network from copying inputs trivially, forcing it to learn meaningful structural patterns.",
+        "4. Decoder Sub-Network (z → x̂): Mirrors the encoder (32 → 128 → 784) with a final Sigmoid activation so reconstructed pixels remain strictly bounded inside [0, 1].",
+        "5. Training Objective & Optimization: Compiled with optimizer='adam' and reconstruction loss='mse' (Mean Squared Error ||x − x̂||²), calling autoencoder.fit(x_train, x_train, ...) where the input itself acts as target.",
+        "6. Variants & Applications: Denoising Autoencoders add Gaussian/masking noise to x while targeting clean x; Convolutional Autoencoders replace Dense layers with Conv2D/Conv2DTranspose for sharper images.",
+      ],
+      mathOrCode: `from tensorflow.keras import layers, models
+
+# Autoencoder for 28x28 MNIST Image Compression (784 -> 32 latent dims -> 784)
+inp = layers.Input(shape=(784,))
+encoded = layers.Dense(128, activation='relu')(inp)
+latent  = layers.Dense(32, activation='relu')(encoded)   # Compressed bottleneck
+decoded = layers.Dense(128, activation='relu')(latent)
+out     = layers.Dense(784, activation='sigmoid')(decoded)
+
+autoencoder = models.Model(inp, out)
+autoencoder.compile(optimizer='adam', loss='mse')
+# autoencoder.fit(x_train, x_train, epochs=20, batch_size=256, validation_data=(x_test, x_test))`,
+      applicationsAndLimits: [
+        "Applications: Image compression, anomaly detection (high reconstruction error flags anomalies), noise removal, and pretraining feature representations.",
+      ],
+    },
+  },
+  {
+    id: "M3-TRANSFER-LEARNING",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "11–12 (Q3.7)",
+      sectionLabel: "Video Q3.7 · Transfer Learning with Pre-Trained CNNs & Python Code",
+    },
+    module: 3,
+    topic: "Transfer Learning with Pre-trained CNNs (Python Practical #7)",
+    question: "Explain Transfer Learning using pre-trained CNNs (MobileNetV2 / ResNet50) and write a Python/Keras program to classify a custom image dataset.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU BAI701 MQP", questionNumbers: ["Practical #7"], marks: 10 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q3.7 (IPCC Practical–Theory Link Experiment #7)—classic practical-theory exam question.",
+    crashBullets: [
+      "Core Idea: Reuse general visual feature extractors (edges, textures, shapes) already learned on ImageNet (1.2M images, 1000 classes) for a smaller custom dataset.",
+      "Two-Step Pipeline: (1) Load base model with include_top=False, weights='imagenet' and freeze base.trainable = False; (2) Attach GlobalAveragePooling2D + Dense(128, relu) + Dropout(0.3) + Dense(num_classes, softmax).",
+      "Why It Works: Early CNN layers learn universal domain-agnostic filters; training only the new classification head prevents overfitting on small data and finishes in minutes.",
+      "Optional Fine-Tuning: After head convergence, unfreeze top base layers with a tiny learning rate (e.g., 1e-5).",
+    ],
+    crashFormula: "Pre-trained Base (Frozen ImageNet weights) + GlobalAvgPool2D + Dense Softmax Head",
+    fullAnswer: {
+      definition:
+        "Transfer Learning is a deep learning technique in which a neural network pre-trained on a massive source dataset (such as ImageNet with 1.2 million images across 1,000 classes) is repurposed as a starting feature extractor for a smaller target classification task. Instead of training millions of parameters from random initialization, early convolutional knowledge is transferred directly (Video Q3.7, Practical #7).",
+      workingSteps: [
+        "1. Motivation (Why Transfer Learning Beats Training from Scratch): Training deep CNNs like ResNet50 or MobileNetV2 from scratch requires huge datasets and days of GPU compute; on small custom datasets (hundreds/thousands of images), deep models severely overfit.",
+        "2. Loading the Pre-Trained Base Without Classification Head: Instantiate MobileNetV2(input_shape=(160, 160, 3), include_top=False, weights='imagenet'). Setting include_top=False drops the original 1,000-class ImageNet Dense head while keeping all convolutional blocks.",
+        "3. Freezing Feature Extraction Layers (base.trainable = False): Locking base weights ensures backpropagation during initial training only updates the new classification head, preserving ImageNet edge/texture detectors and slashing training time.",
+        "4. Building the Custom Classification Head: Pass base outputs into GlobalAveragePooling2D() (compressing spatial maps cleanly without heavy flatten parameters), Dense(128, activation='relu'), Dropout(0.3) for regularization, and Dense(5, activation='softmax') for the 5 target classes.",
+        "5. Compilation & Initial Feature-Extraction Training: Compile with optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'] and train on target batches.",
+        "6. Optional Fine-Tuning Stage: Once the new head stabilizes, selectively unfreeze top convolutional blocks and re-train with a very low learning rate (e.g., 1e-5) to adapt high-level semantic features to the target domain.",
+      ],
+      mathOrCode: `import tensorflow as tf
+from tensorflow.keras import layers, models
+
+base = tf.keras.applications.MobileNetV2(
+    input_shape=(160, 160, 3), include_top=False, weights='imagenet'
+)
+base.trainable = False  # Freeze pre-trained convolutional base
+
+model = models.Sequential([
+    base,
+    layers.GlobalAveragePooling2D(),
+    layers.Dense(128, activation='relu'),
+    layers.Dropout(0.3),
+    layers.Dense(5, activation='softmax')
+])
+model.compile(optimizer='adam', loss='sparse_categorical_crossentropy', metrics=['accuracy'])`,
+      applicationsAndLimits: [
+        "Applications: Medical imaging (X-ray/MRI diagnosis with scarce labels), agricultural leaf-disease detection, satellite classification, and industrial defect inspection.",
+      ],
+    },
+  },
+  {
+    id: "M4-WORD-EMBEDDING-LSTM",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "15–16 (Q4.6)",
+      sectionLabel: "Video Q4.6 · Word Embeddings & LSTM Text Classification Code",
+    },
+    module: 4,
+    topic: "Word Embeddings & Text Classification with LSTM (Practical #1 & #5)",
+    question: "Explain Word Embeddings in NLP and write a Python/Keras program to generate word embeddings and classify text documents using an LSTM network.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU BAI701 MQP", questionNumbers: ["Practical #1 & #5"], marks: 10 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q4.6 (IPCC Practical Experiments #1 & #5)—tested directly as Keras NLP sequence modeling.",
+    crashBullets: [
+      "Why Embeddings Beat One-Hot: One-hot vectors are huge, sparse (e.g., 10,000-D), and orthogonal (zero semantic similarity); Embedding(vocab, 64) maps each word ID to a dense learned 64-D semantic vector.",
+      "Joint Sequence Pipeline: Tokenized & padded integer sequence (max_len=100) → Embedding(10000, 64, input_length=100) → LSTM(64, dropout=0.2, recurrent_dropout=0.2) → Dense(1, sigmoid).",
+      "Compilation: optimizer='adam', loss='binary_crossentropy' (for sentiment / binary class) or sparse_categorical_crossentropy (multi-class topics).",
+    ],
+    crashFormula: "Word ID w ∈ {0..V-1}  →  Dense Vector e_w ∈ R^d  →  LSTM(h_t)  →  σ(W h_T + b)",
+    fullAnswer: {
+      definition:
+        "A Word Embedding maps discrete integer vocabulary indices into low-dimensional, dense continuous vectors in R^d where semantically similar words occupy nearby coordinates. When placed as the first layer ahead of an LSTM, embeddings are learned end-to-end jointly with sequential context for document or sentiment classification (Video Q4.6, Practical #1 & #5).",
+      workingSteps: [
+        "1. Limitation of Bag-of-Words & One-Hot Encoding: One-hot vectors assign dimension V (e.g., 10,000) to every word with all zeros except a single 1, wasting memory, losing word order, and treating synonyms like 'good' and 'great' as orthogonal.",
+        "2. Learned Embedding Lookup Layer: layers.Embedding(input_dim=10000, output_dim=64, input_length=100) functions as a trainable lookup table of shape 10,000 × 64, converting each padded document of 100 integer word IDs into a dense (100, 64) sequence tensor.",
+        "3. Sequential Context Modeling via LSTM: layers.LSTM(64, dropout=0.2, recurrent_dropout=0.2) scans across the 100 embedded word vectors sequentially, keeping negation, modifiers, and long-range sentence cues in its gated cell state while regularizing both input and recurrent connections.",
+        "4. Classification Head & Output Activation: The final LSTM hidden state passes to layers.Dense(1, activation='sigmoid') for binary sentiment/spam classification (or Dense(k, activation='softmax') for k document categories).",
+        "5. Compilation & Training: Compiled with optimizer='adam', loss='binary_crossentropy', and metrics=['accuracy'], then fit on padded integer-encoded training documents.",
+      ],
+      mathOrCode: `from tensorflow.keras import layers, models
+
+# Text Classification with Learned Word Embeddings + LSTM (vocab=10000, max_len=100)
+text_model = models.Sequential([
+    layers.Embedding(input_dim=10000, output_dim=64, input_length=100),
+    layers.LSTM(64, dropout=0.2, recurrent_dropout=0.2),
+    layers.Dense(1, activation='sigmoid')
+])
+text_model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+# text_model.fit(X_padded, y_labels, epochs=10, batch_size=64, validation_split=0.2)`,
+      applicationsAndLimits: [
+        "Applications: Movie/product review sentiment analysis, spam detection, news topic categorization, and toxic-comment filtering.",
+      ],
+    },
+  },
+  {
+    id: "M4-SEQ2SEQ-ATTENTION",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "15–16 (Q4.7)",
+      sectionLabel: "Video Q4.7 · Encoder–Decoder Seq2Seq & Attention Mechanism",
+    },
+    module: 4,
+    topic: "Encoder–Decoder (Seq2Seq) Architecture & Attention Mechanism",
+    question: "Explain the Sequence-to-Sequence (Encoder–Decoder) architecture and how the Attention mechanism overcomes the fixed-context bottleneck.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU Syllabus (M4)", questionNumbers: ["Q4.7"], marks: 8 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q4.7 (Figure 4.4)—essential Module 4 bridge from Chapter 10 RNNs to modern translation & attention.",
+    crashBullets: [
+      "Seq2Seq Problem: Maps a variable-length input sequence x_1..x_T (e.g., English) to a variable-length output sequence y_1..y_M (e.g., French) where T ≠ M.",
+      "Vanilla Encoder–Decoder Bottleneck: Encoder RNN compresses the entire input into a single fixed vector c = h_T; on long sentences, early words get forgotten before decoding finishes.",
+      "Attention Solution: Instead of relying solely on fixed h_T, Decoder computes a dynamic context vector c_t = ∑_i α_{t,i} h_i at every output step t.",
+      "Attention Weights α_{t,i}: Softmax alignment scores measuring how strongly decoder state s_{t-1} aligns with each encoder state h_i.",
+    ],
+    crashFormula: "c_t = ∑_{i=1}^T α_{t,i} h_i   with   α_{t,i} = softmax(score(s_{t-1}, h_i))",
+    fullAnswer: {
+      definition:
+        "An Encoder–Decoder (Sequence-to-Sequence) architecture maps an arbitrary-length input sequence (x₁..x_T) to a potentially different-length output sequence (y₁..y_M). Augmenting it with an Attention mechanism removes the fixed-vector information bottleneck by allowing the decoder to dynamically attend over all encoder hidden states at every generation step (Video Q4.7, Fig. 4.4).",
+      workingSteps: [
+        "1. Need for Encoder–Decoder Beyond Standard RNNs: Standard chain RNNs assume aligned 1-to-1 inputs and outputs of identical length τ. Real tasks like Machine Translation ('How are you?' → 3 English words vs 'Comment allez-vous ?' → different word count/order) require decoupling input length T from output length M.",
+        "2. Encoder RNN Stage: Processes the input tokens x₁, x₂, ..., x_T sequentially and produces hidden states h₁, h₂, ..., h_T summarizing contextual meaning at each position.",
+        "3. Fixed-Context Bottleneck in Vanilla Seq2Seq: Without attention, only the final hidden state c = h_T is passed to the Decoder RNN. Compressing an entire 40-word sentence into one vector causes severe accuracy drops on long sequences.",
+        "4. Decoder RNN & Autoregressive Generation: Initialized from context c, the Decoder generates target words y₁, y₂, ..., y_M one token at a time using Teacher Forcing during training and its own previous predicted word y_{t−1} at inference until emitting <EOS>.",
+        "5. Dynamic Attention Mechanism (Fig. 4.4): Instead of forcing one fixed c for all steps, Attention scores every encoder state h_i against current decoder state s_{t−1}, normalizes weights α_{t,i} via Softmax (∑_i α_{t,i} = 1), and computes a weighted sum c_t = ∑_i α_{t,i} h_i tailored specifically for target word y_t.",
+        "6. Result & Significance: Alignments α_{t,i} make translation interpretable and accurate on long documents, directly paving the way for self-attention and Transformers.",
+      ],
+      applicationsAndLimits: [
+        "Exam Tip (Video Fig. 4.4): Draw the 3-block diagram: [Encoder RNN (States h_1..h_T)] → [Attention c_t = Σ α_{t,i} h_i] → [Decoder RNN (Generates y_1..y_M)].",
+      ],
+    },
+  },
+  {
+    id: "M5-GRID-WORLD-CODE",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "17–18 (Q5.5)",
+      sectionLabel: "Video Q5.5 · 2D Grid World RL & Python Q-Learning Agent",
+    },
+    module: 5,
+    topic: "Grid World RL Problem & Python 2D Q-Learning Agent (Practical #8)",
+    question: "Explain the 2D Grid World Reinforcement Learning problem and implement a tabular Q-Learning agent in Python.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU BAI701 MQP", questionNumbers: ["Q10(c)", "Practical #8"], marks: 10 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q5.5 (MQP Q10c / Practical Experiment #8)—the exact Module 5 Python coding question.",
+    crashBullets: [
+      "Environment Setup: 4 × 4 grid; Start (0,0), Wall obstacle at (1,1), Goal (3,3) giving +10 reward; −1 step penalty enforces shortest path.",
+      "Q-Table Shape: Q = np.zeros((4, 4, 4)) storing values for 16 cells × 4 actions (Up, Down, Left, Right).",
+      "Action Selection (ε-greedy): Explore random action with prob ε=0.2; exploit argmax Q[s] otherwise.",
+      "TD Q-Learning Update: Q[s, a] += α * (r + γ * max(Q[ns]) − Q[s, a]) with α=0.1, γ=0.9.",
+    ],
+    crashFormula: "Q(s, a) ← Q(s, a) + α [ r + γ max_{a'} Q(s', a') − Q(s, a) ]",
+    fullAnswer: {
+      definition:
+        "The 2D Grid World problem is the canonical tabular Reinforcement Learning benchmark where an autonomous agent navigates a discrete grid from a start coordinate (0, 0) to a goal cell (3, 3) while avoiding wall obstacles and minimizing path length via negative step penalties (Video Q5.5, MQP Q10c / Practical #8).",
+      workingSteps: [
+        "1. MDP State, Action & Reward Formulation: States s = (row, col) span the 4 × 4 grid (16 cells). Four discrete actions move Up (-1,0), Down (1,0), Left (0,-1), and Right (0,1), clamped to grid boundaries [0, 3]. Reaching Goal (3, 3) emits reward +10; every intermediate move emits −1 to incentivize the shortest route; hitting obstacle (1, 1) bounces back to s.",
+        "2. Tabular Q-Matrix Initialization: Initialize Q = np.zeros((4, 4, 4)) so every (row, col, action) entry starts neutral at 0, with learning rate α = 0.1, discount factor γ = 0.9, and exploration rate ε = 0.2.",
+        "3. Episode Loop & ε-Greedy Action Selection: For each of 300 episodes, reset s = (0, 0) and loop until reaching (3, 3). Pick a random action with probability ε = 0.2 (explore) or np.argmax(Q[s[0], s[1]]) (exploit).",
+        "4. Transition & Obstacle Handling: Compute next coordinate ns, revert ns = s if colliding with wall (1, 1), and assign scalar reward r = 10.0 at (3, 3) else −1.0.",
+        "5. Temporal-Difference Bellman Update: Update Q[s[0], s[1], a] += alpha * (r + gamma * np.max(Q[ns[0], ns[1]]) - Q[s[0], s[1], a]) and advance s = ns until convergence to the optimal wall-avoiding path.",
+      ],
+      mathOrCode: `import numpy as np
+
+Q = np.zeros((4, 4, 4))  # 4x4 grid, 4 actions: Up, Down, Left, Right
+actions = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+alpha, gamma, eps = 0.1, 0.9, 0.2
+
+for ep in range(300):
+    s = (0, 0)
+    while s != (3, 3):
+        a = np.random.randint(4) if np.random.rand() < eps else np.argmax(Q[s[0], s[1]])
+        ns = (max(0, min(3, s[0] + actions[a][0])), max(0, min(3, s[1] + actions[a][1])))
+        if ns == (1, 1):
+            ns = s  # Obstacle / Wall at (1,1)
+        r = 10.0 if ns == (3, 3) else -1.0
+        Q[s[0], s[1], a] += alpha * (r + gamma * np.max(Q[ns[0], ns[1]]) - Q[s[0], s[1], a])
+        s = ns`,
+      applicationsAndLimits: [
+        "Exam Tip (Video Page 18): Sketch the simple 4×4 grid diagram showing Start(0,0), Wall(1,1), arrows routing around the wall, and Goal(3,3) (+10) right below the code.",
+      ],
+    },
+  },
+  {
+    id: "M5-DQN-STABILIZATION",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "18–19 (Q5.6)",
+      sectionLabel: "Video Q5.6 · Deep Q-Networks (DQN), Experience Replay & Target Network",
+    },
+    module: 5,
+    topic: "Deep Q-Networks (DQN): Experience Replay & Target Networks",
+    question: "Explain Deep Q-Networks (DQN) and how Experience Replay and Target Networks stabilize neural Q-learning training.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU BAI701 MQP", questionNumbers: ["Q10(b)"], marks: 8 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q5.6 (Figure 5.3)—direct answer to why naive neural Q-learning diverges and how DQN stabilizes Atari agents.",
+    crashBullets: [
+      "What DQN Does: Combines Q-Learning with a Deep CNN to approximate Q(s, a; θ) directly from high-dimensional raw inputs (e.g., Atari pixel frames).",
+      "Why Naive Neural Q-Learning Diverges: (1) Consecutive frames are strongly correlated (violates i.i.d. SGD assumptions); (2) Target y = r + γ max Q(s',a'; θ) shifts on every update ('chasing a moving target').",
+      "Fix 1 — Experience Replay Buffer: Stores transitions (s_t, a_t, r_t, s_{t+1}) in replay memory and samples random mini-batches, breaking temporal correlation and reusing rare transitions.",
+      "Fix 2 — Target Network (θ⁻): Keeps a periodically frozen copy of Q-weights θ⁻ to compute stable TD targets y = r + γ max_{a'} Q(s', a'; θ⁻), preventing feedback oscillations.",
+    ],
+    crashFormula: "L(θ) = E[( y − Q(s, a; θ) )²],   y = r + γ max_{a'} Q(s', a'; θ⁻)",
+    fullAnswer: {
+      definition:
+        "Deep Q-Networks (DQN) combine tabular Q-Learning with deep Convolutional Neural Networks to approximate action-values Q(s, a; θ) directly from raw high-dimensional observations such as Atari 2600 game frames. Naive neural Q-learning tends to oscillate and diverge, which DQN solves via two stabilizing mechanisms: Experience Replay and a frozen Target Network (Video Q5.6, Fig. 5.3).",
+      workingSteps: [
+        "1. Need for DQN Over Q-Tables: In video games and robotics, raw pixel grids yield astronomical state counts where Q-tables cannot fit or generalize. DQN passes stacked frames through CNN layers to predict Q-values for all discrete actions simultaneously.",
+        "2. Instability 1 — Correlated Sequential Samples: Online RL trajectories produce strongly correlated consecutive states s_t, s_{t+1}, s_{t+2}, violating the i.i.d. sampling assumption required for stable mini-batch SGD and causing catastrophic forgetting.",
+        "3. Solution 1 — Experience Replay Buffer: DQN stores past transitions (s_t, a_t, r_t, s_{t+1}) in a FIFO replay memory buffer and trains on uniformly sampled random mini-batches. Randomization breaks temporal correlation and boosts data efficiency by reusing each experience across multiple gradient updates.",
+        "4. Instability 2 — Moving TD Targets: Standard TD targets y = r + γ max_{a'} Q(s', a'; θ) depend on the exact same changing weights θ being updated, causing chasing-your-own-tail feedback loops.",
+        "5. Solution 2 — Periodically Frozen Target Network (θ⁻): DQN maintains a separate cloned network parameterized by θ⁻ (synced from online θ only every C steps) to compute stable targets y = r + γ max_{a'} Q(s', a'; θ⁻), minimizing TD loss (y − Q(s, a; θ))² cleanly.",
+      ],
+      applicationsAndLimits: [
+        "Exam Tip (Video Fig. 5.3): Draw the 4-box pipeline: [Replay Buffer (s,a,r,s')] → [Online Q-Net θ] → [TD Loss (y−Q)²] ← [Target Net θ⁻ (Frozen Copy)].",
+      ],
+    },
+  },
+  {
+    id: "M5-POLICY-GRADIENT-AC",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "19 (Q5.7)",
+      sectionLabel: "Video Q5.7 · Policy Gradient (REINFORCE) & Actor–Critic Architecture",
+    },
+    module: 5,
+    topic: "Policy Gradient Methods (REINFORCE) & Actor–Critic Architecture",
+    question: "Explain Policy Gradient Methods (REINFORCE algorithm) and the Actor–Critic architecture for reducing gradient variance and handling continuous actions.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU Syllabus (M5)", questionNumbers: ["Q5.7"], marks: 8 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q5.7—explains continuous control (used in robotics & negotiation bots) beyond discrete DQN.",
+    crashBullets: [
+      "Why Policy Gradients: Value methods like DQN require max_a Q(s,a) and struggle with continuous action spaces (joint torques, steering angles) or stochastic policies.",
+      "REINFORCE Objective: Directly parameterize policy π_θ(a|s) and perform gradient ascent on expected return: ∇_θ J(θ) = E[ ∇_θ log π_θ(a_t | s_t) · G_t ].",
+      "High Variance Problem: Using full Monte Carlo return G_t makes REINFORCE gradients noisy and slow to converge.",
+      "Actor–Critic Fix: Pairs an Actor (updates policy π_θ) with a Critic (learns V_w(s)) to use low-variance TD Advantage A_t = r_t + γ V(s_{t+1}) − V(s_t).",
+    ],
+    crashFormula: "∇_θ J(θ) = E[ ∇_θ log π_θ(a_t | s_t) · A_t ],   A_t = r_t + γ V(s_{t+1}) − V(s_t)",
+    fullAnswer: {
+      definition:
+        "Policy Gradient methods directly optimize a parameterized action-selection policy π_θ(a | s) via gradient ascent on expected return J(θ), enabling smooth continuous control and stochastic decision-making where discrete argmax value methods like DQN struggle. Actor–Critic architectures combine policy gradients with a learned value Critic to drastically lower variance (Video Q5.7).",
+      workingSteps: [
+        "1. Limitation of Value-Based Methods (DQN): Computing argmax_a Q(s, a) over continuous actions (robot joint torques, vehicle steering angles) is intractable, and deterministic greedy policies fail in partially observable or competitive games needing stochastic mixed strategies.",
+        "2. Direct Policy Parameterization π_θ(a | s): A neural network parameterized by θ takes state s and directly outputs either action probabilities (Softmax for discrete actions) or Gaussian distribution parameters μ_θ(s), σ_θ(s) for continuous control.",
+        "3. REINFORCE Policy Gradient Theorem: Maximizes expected return J(θ) by raising log-probabilities of actions leading to high Monte Carlo returns G_t = ∑ γ^k r_{t+k} along gradient ∇_θ J(θ) = E[ ∇_θ log π_θ(a_t | s_t) · G_t ].",
+        "4. High-Variance Bottleneck in Pure REINFORCE: Because Monte Carlo return G_t sums random future outcomes across whole episodes, gradient estimates swing wildly across trajectories and require many samples.",
+        "5. Actor–Critic Hybrid Architecture: Splits learning into two coupled modules: (a) the Actor updates policy parameters θ in the direction suggested by the critic; (b) the Critic estimates state-value V_w(s) by minimizing TD error.",
+        "6. Advantage Signal A_t: Replacing raw G_t with TD Advantage A_t = r_t + γ V_w(s_{t+1}) − V_w(s_t) measures whether action a_t performed better or worse than average at state s_t, accelerating convergence (e.g., A2C, TRPO, PPO).",
+      ],
+      applicationsAndLimits: [
+        "Applications: Continuous robotic locomotion (MuJoCo humanoid/quadruped), RL Neural Architecture Search controller, and self-play negotiation chatbots.",
+      ],
+    },
+  },
+  {
+    id: "M5-SARSA-VS-QLEARNING",
+    textbookSource: {
+      pdfName: "Afnan Marquee Passing Package Video (jXD7JUlxLOI)",
+      pdfPage: "19 (Q5.8)",
+      sectionLabel: "Video Q5.8 · SARSA (On-Policy) vs Q-Learning (Off-Policy) & Bellman Equations",
+    },
+    module: 5,
+    topic: "SARSA (On-Policy) vs Q-Learning (Off-Policy) & Bellman Optimality",
+    question: "Compare SARSA (On-Policy) and Q-Learning (Off-Policy) Temporal Difference control algorithms and state the Bellman Optimality Equations.",
+    marksRange: "8–10",
+    appearances: [{ exam: "VTU Syllabus (M5)", questionNumbers: ["Q5.8"], marks: 8 }],
+    crossPaperCount: 1,
+    totalPapersInDataset: 4,
+    priority: "3-of-4",
+    whyImportant: "Video Passing Package Q5.8—classic RL comparison table + Bellman V*(s) / Q*(s,a) core equations.",
+    crashBullets: [
+      "Model-Free TD Control: Both learn Q(s, a) directly from transition samples without needing transition model P(s'|s,a).",
+      "SARSA (On-Policy): Q(s,a) ← Q(s,a) + α [r + γ Q(s', a') − Q(s,a)] — updates using the ACTUAL next ε-greedy action a' taken (safer near cliffs!).",
+      "Q-Learning (Off-Policy): Q(s,a) ← Q(s,a) + α [r + γ max_{a'} Q(s', a') − Q(s,a)] — updates toward greedy max_{a'} regardless of exploratory moves (learns optimal shortest path; basis of DQN).",
+      "Bellman Optimality: V*(s) = max_a Σ p(s',r|s,a)[r + γ V*(s')] and Q*(s,a) = Σ p(s',r|s,a)[r + γ max_{a'} Q*(s',a')].",
+    ],
+    crashFormula: "SARSA: r + γ Q(s',a')   |   Q-Learning: r + γ max_{a'} Q(s',a')",
+    fullAnswer: {
+      definition:
+        "SARSA and Q-Learning are the two foundational model-free Temporal Difference (TD) control algorithms that estimate optimal action-value functions Q(s, a) from raw interaction experience without knowing environment transition probabilities. They differ critically in whether the TD target evaluates the policy actually being followed (On-Policy SARSA) or the ideal greedy policy (Off-Policy Q-Learning) (Video Q5.8).",
+      workingSteps: [
+        "1. Model-Free TD Control Principle: Rather than waiting until episode end (Monte Carlo) or knowing MDP dynamics P(s'|s,a), TD updates bootstrap Q(s,a) after every single step using immediate reward r plus discounted next-state estimate.",
+        "2. SARSA — On-Policy Control: Named after tuple (S_t, A_t, R_{t+1}, S_{t+1}, A_{t+1}). SARSA chooses a' using the current behavioral ε-greedy policy and updates Q(s,a) ← Q(s,a) + α [ r + γ Q(s', a') − Q(s,a) ]. Because it accounts for occasional random ε-exploration, SARSA naturally prefers safer paths away from cliffs/hazards.",
+        "3. Q-Learning — Off-Policy Control: Separates behavior policy (ε-greedy exploration) from target policy (strictly greedy). Updates Q(s,a) ← Q(s,a) + α [ r + γ max_{a'} Q(s', a') − Q(s,a) ], directly approximating optimal Q* regardless of exploratory steps—and directly generalizing into Deep Q-Networks (DQN).",
+        "4. Bellman Optimality Equation for V*(s): Optimal state value satisfies V*(s) = max_a ∑_{s', r} p(s', r | s, a) [ r + γ V*(s') ].",
+        "5. Bellman Optimality Equation for Q*(s, a): Optimal action value satisfies Q*(s, a) = ∑_{s', r} p(s', r | s, a) [ r + γ max_{a'} Q*(s', a') ].",
+      ],
+      comparisonTable: {
+        headers: ["Property", "SARSA (On-Policy)", "Q-Learning (Off-Policy)"],
+        rows: [
+          ["Update Rule", "Q(s,a) ← Q(s,a) + α[r + γQ(s',a') − Q(s,a)]", "Q(s,a) ← Q(s,a) + α[r + γ max_{a'} Q(s',a') − Q(s,a)]"],
+          ["Target Action", "Uses actual next action a' chosen by ε-greedy policy", "Uses greedy optimal action max_{a'} Q(s',a')"],
+          ["Behavior & Risk", "Safer near cliffs/hazards during training", "Learns optimal shortest path directly; base for DQN"],
+        ],
+      },
+      applicationsAndLimits: [
+        "Exam Tip (Video Page 19): Present the exact 3-row SARSA vs Q-Learning comparison table and both Bellman Optimality Equations cleanly.",
       ],
     },
   },
