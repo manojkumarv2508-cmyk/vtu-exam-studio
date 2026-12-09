@@ -1,6 +1,7 @@
 {
   "name": "vtu-exam-studio",
   "version": "0.1.0",
+  "description": "Minimalist black-and-white VTU exam prep workspace with 5h/12h/24h/Must-Complete study sprints, 43 textbook-grounded BAI701 topics & diagrams, 4 verified PYQ papers, a 100-mark mock simulator, and optional Neon Postgres 2-device licensing.",
   "private": true,
   "scripts": {
     "dev": "next dev",
