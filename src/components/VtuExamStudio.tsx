@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, X } from "lucide-react";
 import { BAI701_PACK } from "@/data/bai701";
 import { MockExamAttempt, PlanId, QuestionProgress, SubjectPack } from "@/types/study";
 import { StudyTimerCenterpiece, formatHMS } from "./StudyTimerCenterpiece";
@@ -33,6 +33,7 @@ export function VtuExamStudio() {
   const [checklistBySubject, setChecklistBySubject] = useState<Record<string, Record<string, boolean>>>({});
   const [mockAttempts, setMockAttempts] = useState<MockExamAttempt[]>([]);
   const [focusedQuestionId, setFocusedQuestionId] = useState<string | null>(null);
+  const [promoPackModal, setPromoPackModal] = useState<"BAI702" | "BAI703-ALL-SUB" | null>(null);
 
   const [dbMode, setDbMode] = useState<"local-first" | "neon-postgres" | "checking">("checking");
 
@@ -248,6 +249,14 @@ export function VtuExamStudio() {
                 value={activeCode}
                 onChange={(e) => {
                   const nextCode = e.target.value;
+                  if (nextCode === "__PROMO_BAI702__") {
+                    setPromoPackModal("BAI702");
+                    return;
+                  }
+                  if (nextCode === "__PROMO_BAI703_ALL__") {
+                    setPromoPackModal("BAI703-ALL-SUB");
+                    return;
+                  }
                   setActiveCode(nextCode);
                   setRunning(false);
                   setViewedBlockIdx(null);
@@ -262,6 +271,12 @@ export function VtuExamStudio() {
                     {s.code}
                   </option>
                 ))}
+                <option value="__PROMO_BAI702__" className="bg-white dark:bg-black text-neutral-950 dark:text-white">
+                  BAI702 — ₹99 (99 Rupee)
+                </option>
+                <option value="__PROMO_BAI703_ALL__" className="bg-white dark:bg-black text-neutral-950 dark:text-white">
+                  BAI703-ALL-SUB — ₹199 (199 Rupee)
+                </option>
               </select>
               <span className="hidden lg:inline text-xs text-neutral-500 truncate">
                 {activePack.title}
@@ -449,6 +464,86 @@ export function VtuExamStudio() {
             )}
           </>
       </main>
+
+      {promoPackModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setPromoPackModal(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-950 text-white p-6 space-y-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-400">
+                  KARVISH · SUBJECT PASSING PACKAGES
+                </div>
+                <h3 className="text-xl font-semibold tracking-tight mt-1">
+                  {promoPackModal === "BAI702"
+                    ? "BAI702 · Single Subject Pack — ₹99"
+                    : "BAI703-ALL-SUB · All Subjects Bundle — ₹199"}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPromoPackModal(null)}
+                className="cursor-pointer p-1.5 rounded-lg border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-600 transition"
+                aria-label="Close pack info"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div
+                className={`rounded-xl border p-4 space-y-1.5 ${
+                  promoPackModal === "BAI702"
+                    ? "border-white bg-neutral-900"
+                    : "border-neutral-800 bg-black/60 opacity-85"
+                }`}
+              >
+                <div className="flex items-center justify-between font-mono text-xs uppercase tracking-wider">
+                  <span className="font-bold text-white">BAI702</span>
+                  <span className="px-2 py-0.5 rounded bg-white text-black font-bold">₹99</span>
+                </div>
+                <p className="text-xs text-neutral-300 leading-relaxed">
+                  99 Rupee — Single subject complete 5h/12h/24h sprint pack, diagrams &amp; PYQ solutions.
+                </p>
+              </div>
+
+              <div
+                className={`rounded-xl border p-4 space-y-1.5 ${
+                  promoPackModal === "BAI703-ALL-SUB"
+                    ? "border-white bg-neutral-900"
+                    : "border-neutral-800 bg-black/60 opacity-85"
+                }`}
+              >
+                <div className="flex items-center justify-between font-mono text-xs uppercase tracking-wider">
+                  <span className="font-bold text-white">BAI703-ALL-SUB</span>
+                  <span className="px-2 py-0.5 rounded bg-white text-black font-bold">₹199</span>
+                </div>
+                <p className="text-xs text-neutral-300 leading-relaxed">
+                  199 Rupee — All 7th Sem VTU subjects bundle with complete question bank &amp; passing packages.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
+              <span className="text-xs font-mono text-neutral-400">
+                Currently studying free: BAI701
+              </span>
+              <button
+                type="button"
+                onClick={() => setPromoPackModal(null)}
+                className="cursor-pointer px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition"
+              >
+                Back to BAI701
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
