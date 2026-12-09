@@ -191,6 +191,7 @@ export function StudyTimerCenterpiece({
           </div>
         )}
 
+        {activePlanId !== "must" && (
         <div className="relative">
           <div
             className={`rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black overflow-hidden transition-all duration-300 ${
@@ -326,6 +327,7 @@ export function StudyTimerCenterpiece({
           </div>
           </div>
         </div>
+        )}
       </section>
 
       <section className="pt-4 border-t border-neutral-200 dark:border-neutral-800 space-y-4">
