@@ -18,6 +18,7 @@ import {
   PriorityTier,
   QuestionItem,
   QuestionProgress,
+  StudyChecklistItem,
   StudyStatus,
 } from "@/types/study";
 import { DiagramRenderer } from "./DiagramRenderer";
@@ -32,6 +33,9 @@ interface Props {
   returnToSprint?: boolean;
   onBackToSprint?: () => void;
   onBrowseQuestionDirect?: () => void;
+  videoPlaylist?: StudyChecklistItem[];
+  activeVideoIdx?: number;
+  onSelectVideoIdx?: (idx: number) => void;
 }
 
 const STATUS_LABELS: Record<StudyStatus, string> = {
@@ -53,6 +57,9 @@ export function QuestionBankView({
   returnToSprint = false,
   onBackToSprint,
   onBrowseQuestionDirect,
+  videoPlaylist,
+  activeVideoIdx,
+  onSelectVideoIdx,
 }: Props) {
   const [moduleFilter, setModuleFilter] = useState<number | "all">("all");
   const [priorityFilter, setPriorityFilter] = useState<PriorityTier | "all">("all");
@@ -84,6 +91,24 @@ export function QuestionBankView({
 
   // DISTRACTION-FREE READER VIEW (When a question is open)
   if (activeQuestion) {
+    const useVideoSequence =
+      Boolean(
+        returnToSprint &&
+          videoPlaylist &&
+          videoPlaylist.length > 0 &&
+          typeof activeVideoIdx === "number" &&
+          onSelectVideoIdx
+      );
+    const prevVideoIdx =
+      useVideoSequence && activeVideoIdx! > 0 ? activeVideoIdx! - 1 : null;
+    const nextVideoIdx =
+      useVideoSequence && activeVideoIdx! < videoPlaylist!.length - 1
+        ? activeVideoIdx! + 1
+        : null;
+    const activeVideoItem = useVideoSequence
+      ? videoPlaylist![activeVideoIdx!]
+      : null;
+
     const idxInList = filtered.findIndex((q) => q.id === activeQuestion.id);
     const listToStep = idxInList !== -1 ? filtered : questions;
     const stepIdx = listToStep.findIndex((q) => q.id === activeQuestion.id);
@@ -198,6 +223,11 @@ export function QuestionBankView({
             {tb && (
               <span className="text-neutral-950 dark:text-white font-semibold">
                 · PDF PAGE {tb.pdfPage}
+              </span>
+            )}
+            {activeVideoItem?.videoTimeLabel && (
+              <span className="px-2 py-0.5 rounded bg-neutral-950 text-white dark:bg-white dark:text-black font-bold">
+                {activeVideoItem.label.split(":")[0]} · VIDEO {activeVideoItem.videoTimeLabel}
               </span>
             )}
           </div>
@@ -575,22 +605,59 @@ export function QuestionBankView({
 
         {/* Prev / Next Question Navigation */}
         <div className="pt-6 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
-          <button
-            onClick={() => prevQ && setActiveQuestionId(prevQ.id)}
-            disabled={!prevQ}
-            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
-          >
-            <ChevronLeft className="w-4 h-4 shrink-0" />
-            <span className="truncate">{prevQ ? prevQ.topic : "Start"}</span>
-          </button>
-          <button
-            onClick={() => nextQ && setActiveQuestionId(nextQ.id)}
-            disabled={!nextQ}
-            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
-          >
-            <span className="truncate">{nextQ ? nextQ.topic : "End"}</span>
-            <ChevronRight className="w-4 h-4 shrink-0" />
-          </button>
+          {useVideoSequence ? (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  prevVideoIdx !== null && onSelectVideoIdx?.(prevVideoIdx)
+                }
+                disabled={prevVideoIdx === null}
+                className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
+              >
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <span className="truncate">
+                  {prevVideoIdx !== null
+                    ? `${videoPlaylist![prevVideoIdx].label.split(":")[0]} (${videoPlaylist![prevVideoIdx].videoTimeLabel || ""}) · ${videoPlaylist![prevVideoIdx].label.split(":").slice(1).join(":").trim()}`
+                    : "Start"}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  nextVideoIdx !== null && onSelectVideoIdx?.(nextVideoIdx)
+                }
+                disabled={nextVideoIdx === null}
+                className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
+              >
+                <span className="truncate">
+                  {nextVideoIdx !== null
+                    ? `${videoPlaylist![nextVideoIdx].label.split(":")[0]} (${videoPlaylist![nextVideoIdx].videoTimeLabel || ""}) · ${videoPlaylist![nextVideoIdx].label.split(":").slice(1).join(":").trim()}`
+                    : "End"}
+                </span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => prevQ && setActiveQuestionId(prevQ.id)}
+                disabled={!prevQ}
+                className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
+              >
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <span className="truncate">{prevQ ? prevQ.topic : "Start"}</span>
+              </button>
+              <button
+                onClick={() => nextQ && setActiveQuestionId(nextQ.id)}
+                disabled={!nextQ}
+                className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
+              >
+                <span className="truncate">{nextQ ? nextQ.topic : "End"}</span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
+              </button>
+            </>
+          )}
         </div>
 
         {zoomedSrc && (

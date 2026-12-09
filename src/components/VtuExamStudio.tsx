@@ -9,6 +9,7 @@ import { QuestionBankView } from "./QuestionBankView";
 import { PastPapersView } from "./PastPapersView";
 import { MockExamView } from "./MockExamView";
 import { AnalyticsView, ImportAndPromptView } from "./AnalyticsAndImportView";
+import { SandboxedVideoBar } from "./SandboxedVideoBar";
 
 type NavTab = "sprint" | "questions" | "exam" | "manage";
 
@@ -29,6 +30,8 @@ export function VtuExamStudio() {
   const [mockAttempts, setMockAttempts] = useState<MockExamAttempt[]>([]);
   const [focusedQuestionId, setFocusedQuestionId] = useState<string | null>(null);
   const [promoPackModal, setPromoPackModal] = useState<"BAI702" | "BAI703-ALL-SUB" | null>(null);
+  const [videoOpen, setVideoOpen] = useState<boolean>(false);
+  const [mustVideoIdx, setMustVideoIdx] = useState<number>(0);
 
   const [dbMode, setDbMode] = useState<"local-first" | "neon-postgres" | "checking">("checking");
 
@@ -81,8 +84,14 @@ export function VtuExamStudio() {
     [subjects, activeCode]
   );
 
+  const mustChecklist = activePack.plans.must?.checklist || [];
+  const mustVideo = activePack.plans.must?.video;
+
   const handleChangePlan = (nextPlan: PlanId) => {
     setActivePlanId(nextPlan);
+    if (nextPlan !== "must") {
+      setVideoOpen(false);
+    }
   };
 
   const currentProgress = progressBySubject[activePack.code] || {};
@@ -133,13 +142,39 @@ export function VtuExamStudio() {
     });
   };
 
-  const handleJumpToQuestion = (questionId: string) => {
+  const handleJumpToQuestion = (questionId: string, mustIdx?: number) => {
+    if (typeof mustIdx === "number") {
+      setMustVideoIdx(mustIdx);
+    } else if (activePlanId === "must") {
+      const matched = mustChecklist.findIndex((c) => c.linkedQuestionId === questionId);
+      if (matched !== -1) setMustVideoIdx(matched);
+    }
     setWarRoomFocus(false);
     setQuestionReturnTab(activeTab === "sprint" ? "sprint" : "questions");
     setFocusedQuestionId(questionId);
     setActiveTab("questions");
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  };
+
+  const handleSelectVideoIdx = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(mustChecklist.length - 1, nextIdx));
+    setMustVideoIdx(clamped);
+    const linked = mustChecklist[clamped]?.linkedQuestionId;
+    if (activeTab === "questions" && linked) {
+      setFocusedQuestionId(linked);
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }
+    }
+  };
+
+  const handleJumpToVideoTime = (idx: number) => {
+    setMustVideoIdx(idx);
+    setVideoOpen(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -261,6 +296,23 @@ export function VtuExamStudio() {
 
       <main className="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
         <>
+            {mustVideo &&
+              mustChecklist.length > 0 &&
+              ((activeTab === "sprint" && activePlanId === "must") ||
+                (activeTab === "questions" &&
+                  Boolean(focusedQuestionId) &&
+                  (videoOpen || (questionReturnTab === "sprint" && activePlanId === "must")))) && (
+                <SandboxedVideoBar
+                  video={mustVideo}
+                  items={mustChecklist}
+                  activeIdx={mustVideoIdx}
+                  isOpen={videoOpen}
+                  onToggleOpen={() => setVideoOpen((v) => !v)}
+                  onSelectIdx={handleSelectVideoIdx}
+                  compact={activeTab === "questions"}
+                />
+              )}
+
             {activeTab === "sprint" && (
               <div key={`sprint-${activePack.code}`} className="animate-page-enter">
                 <StudyTimerCenterpiece
@@ -271,6 +323,8 @@ export function VtuExamStudio() {
                   checklistState={currentChecklist}
                   onToggleChecklist={toggleChecklist}
                   onJumpToQuestion={handleJumpToQuestion}
+                  activeVideoIdx={mustVideoIdx}
+                  onJumpToVideoTime={handleJumpToVideoTime}
                   warRoomFocus={warRoomFocus}
                   onToggleWarRoomFocus={() => setWarRoomFocus((w) => !w)}
                 />
@@ -294,6 +348,9 @@ export function VtuExamStudio() {
                     setActiveTab("sprint");
                   }}
                   onBrowseQuestionDirect={() => setQuestionReturnTab("questions")}
+                  videoPlaylist={activePlanId === "must" ? mustChecklist : undefined}
+                  activeVideoIdx={activePlanId === "must" ? mustVideoIdx : undefined}
+                  onSelectVideoIdx={handleSelectVideoIdx}
                 />
               </div>
             )}

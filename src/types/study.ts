@@ -132,6 +132,8 @@ export interface StudyChecklistItem {
   module: number | null;
   label: string;
   linkedQuestionId?: string;
+  videoStartSec?: number;
+  videoTimeLabel?: string;
 }
 
 export interface StudyPlanVideo {
