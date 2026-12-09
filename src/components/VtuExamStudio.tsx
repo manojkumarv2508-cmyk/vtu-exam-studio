@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Moon, Sun, X } from "lucide-react";
 import { BAI701_PACK } from "@/data/bai701";
 import { MockExamAttempt, PlanId, QuestionProgress, SubjectPack } from "@/types/study";
-import { StudyTimerCenterpiece, formatHMS } from "./StudyTimerCenterpiece";
+import { StudyTimerCenterpiece } from "./StudyTimerCenterpiece";
 import { QuestionBankView } from "./QuestionBankView";
 import { PastPapersView } from "./PastPapersView";
 import { MockExamView } from "./MockExamView";
@@ -23,11 +23,6 @@ export function VtuExamStudio() {
   const [activePlanId, setActivePlanId] = useState<PlanId>("5h");
   const [darkMode, setDarkMode] = useState<boolean>(true);
   const [warRoomFocus, setWarRoomFocus] = useState<boolean>(false);
-
-  // Persistent timer state lifted to root shell so countdown keeps running across all tabs
-  const [secondsLeft, setSecondsLeft] = useState<number>(300 * 60);
-  const [running, setRunning] = useState<boolean>(false);
-  const [viewedBlockIdx, setViewedBlockIdx] = useState<number | null>(null);
 
   const [progressBySubject, setProgressBySubject] = useState<Record<string, Record<string, QuestionProgress>>>({});
   const [checklistBySubject, setChecklistBySubject] = useState<Record<string, Record<string, boolean>>>({});
@@ -59,12 +54,6 @@ export function VtuExamStudio() {
 
         const savedMocks = window.localStorage.getItem("vtu_mock_attempts");
         if (savedMocks) setMockAttempts(JSON.parse(savedMocks));
-
-        const savedTimer = window.localStorage.getItem(`vtu_timer_BAI701_5h`);
-        if (savedTimer) {
-          const num = Number(savedTimer);
-          if (!Number.isNaN(num) && num >= 0 && num <= 18000) setSecondsLeft(num);
-        }
       } catch {
         // Ignore malformed storage
       }
@@ -92,57 +81,8 @@ export function VtuExamStudio() {
     [subjects, activeCode]
   );
 
-  // Continuous countdown interval even when viewing Questions, Exam, or Manage
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [running]);
-
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      window.localStorage.setItem(`vtu_timer_${activePack.code}_${activePlanId}`, String(secondsLeft));
-    }
-  }, [activePack.code, activePlanId, secondsLeft]);
-
   const handleChangePlan = (nextPlan: PlanId) => {
-    setRunning(false);
-    setViewedBlockIdx(null);
     setActivePlanId(nextPlan);
-    const planTotalSec = (activePack.plans[nextPlan]?.totalMinutes || 300) * 60;
-    const raw = typeof window !== "undefined"
-      ? window.localStorage.getItem(`vtu_timer_${activePack.code}_${nextPlan}`)
-      : null;
-    const parsed = raw ? Number(raw) : NaN;
-    if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= planTotalSec) {
-      setSecondsLeft(parsed);
-    } else {
-      setSecondsLeft(planTotalSec);
-    }
-  };
-
-  const handleResetTimer = () => {
-    setRunning(false);
-    setViewedBlockIdx(null);
-    const planTotalSec = (activePack.plans[activePlanId]?.totalMinutes || 300) * 60;
-    setSecondsLeft(planTotalSec);
-  };
-
-  const handleJumpToBlock = (idx: number) => {
-    const blocks = activePack.plans[activePlanId]?.blocks || [];
-    if (blocks.length === 0) return;
-    const clamped = Math.max(0, Math.min(blocks.length - 1, idx));
-    const planTotalSec = (activePack.plans[activePlanId]?.totalMinutes || 300) * 60;
-    setViewedBlockIdx(clamped);
-    setSecondsLeft(Math.max(0, planTotalSec - blocks[clamped].startMin * 60));
   };
 
   const currentProgress = progressBySubject[activePack.code] || {};
@@ -227,8 +167,8 @@ export function VtuExamStudio() {
     <div className="min-h-screen bg-white dark:bg-black text-neutral-950 dark:text-neutral-50">
       {!warRoomFocus && (
         <header className="sticky top-0 z-40 border-b border-neutral-200 dark:border-neutral-900 bg-white/95 dark:bg-black/95 backdrop-blur">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5 min-w-0">
+          <div className="max-w-5xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-2">
+            <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => {
@@ -242,7 +182,7 @@ export function VtuExamStudio() {
                 <img
                   src="/karvish-logo.jpg"
                   alt="Karvish logo"
-                  className="h-9 w-9 sm:h-10 sm:w-10 object-cover rounded-[5px]"
+                  className="h-8 w-8 sm:h-10 sm:w-10 object-cover rounded-[5px]"
                 />
               </button>
               <select
@@ -258,13 +198,9 @@ export function VtuExamStudio() {
                     return;
                   }
                   setActiveCode(nextCode);
-                  setRunning(false);
-                  setViewedBlockIdx(null);
-                  const nextPack = subjects.find((s) => s.code === nextCode) || BAI701_PACK;
-                  setSecondsLeft((nextPack.plans[activePlanId]?.totalMinutes || 300) * 60);
                 }}
                 aria-label="Select subject"
-                className="cursor-pointer bg-transparent font-mono text-xs font-bold tracking-wider uppercase pr-2 py-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-900 shrink-0"
+                className="cursor-pointer bg-transparent font-mono text-xs font-bold tracking-wider uppercase pr-1.5 py-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-900 w-[88px] sm:w-auto max-w-[100px] sm:max-w-[140px] truncate shrink-0"
               >
                 {subjects.map((s) => (
                   <option key={s.code} value={s.code} className="bg-white dark:bg-black text-neutral-950 dark:text-white">
@@ -283,7 +219,17 @@ export function VtuExamStudio() {
               </span>
             </div>
 
-            <nav className="flex items-center gap-5 sm:gap-7 shrink-0">
+            <div className="flex items-center gap-2 shrink-0 sm:order-3">
+              <button
+                onClick={() => setDarkMode((d) => !d)}
+                className="cursor-pointer p-2 sm:p-1.5 rounded-full text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition-transform duration-200 hover:rotate-12 active:scale-90"
+                title="Toggle Black / White theme"
+              >
+                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            </div>
+
+            <nav className="order-3 sm:order-2 w-full sm:w-auto flex items-center justify-between sm:justify-start gap-2 sm:gap-7 pt-2 sm:pt-0 border-t border-neutral-200/80 dark:border-neutral-900 sm:border-0">
               {[
                 { id: "sprint", label: "Sprint" },
                 { id: "questions", label: `Questions (${activePack.questions.length})` },
@@ -309,46 +255,19 @@ export function VtuExamStudio() {
                 </button>
               ))}
             </nav>
-
-            <div className="flex items-center gap-2.5 shrink-0">
-              {running && activeTab !== "sprint" && (
-                <button
-                  onClick={() => setActiveTab("sprint")}
-                  className="cursor-pointer whitespace-nowrap font-mono text-xs px-2.5 py-1 rounded-full border border-neutral-300 dark:border-neutral-700"
-                  title="Return to active sprint"
-                >
-                  {formatHMS(secondsLeft)}
-                </button>
-              )}
-
-              <button
-                onClick={() => setDarkMode((d) => !d)}
-                className="cursor-pointer p-1.5 rounded-full text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition-transform duration-200 hover:rotate-12 active:scale-90"
-                title="Toggle Black / White theme"
-              >
-                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-            </div>
           </div>
         </header>
       )}
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+      <main className="max-w-5xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8">
         <>
             {activeTab === "sprint" && (
               <div key={`sprint-${activePack.code}`} className="animate-page-enter">
                 <StudyTimerCenterpiece
                   subjectCode={activePack.code}
                   plans={activePack.plans}
-                  questions={activePack.questions}
                   activePlanId={activePlanId}
                   onChangePlan={handleChangePlan}
-                  secondsLeft={secondsLeft}
-                  running={running}
-                  viewedBlockIdx={viewedBlockIdx}
-                  onToggleRunning={() => setRunning((r) => !r)}
-                  onResetTimer={handleResetTimer}
-                  onJumpToBlock={handleJumpToBlock}
                   checklistState={currentChecklist}
                   onToggleChecklist={toggleChecklist}
                   onJumpToQuestion={handleJumpToQuestion}

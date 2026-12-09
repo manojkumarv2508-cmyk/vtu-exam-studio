@@ -201,7 +201,7 @@ export function QuestionBankView({
               </span>
             )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-snug">
+          <h1 className="text-xl sm:text-3xl font-bold tracking-tight leading-snug">
             {activeQuestion.question}
           </h1>
           <p className="text-xs text-neutral-500">
@@ -233,7 +233,7 @@ export function QuestionBankView({
         </div>
 
         {/* Clean 3-Mode Answer Switcher */}
-        <div className="flex gap-6 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="flex gap-4 sm:gap-6 border-b border-neutral-200 dark:border-neutral-800 overflow-x-auto">
           {[
             { id: "crash", label: "5h Crash Points & Diagram" },
             { id: "full", label: "Full 10-Mark Exam Answer" },
@@ -242,7 +242,7 @@ export function QuestionBankView({
             <button
               key={t.id}
               onClick={() => setReaderTab(t.id as "crash" | "full" | "notes")}
-              className={`cursor-pointer pb-3 text-xs font-semibold border-b-2 transition ${
+              className={`cursor-pointer whitespace-nowrap shrink-0 pb-3 text-xs font-semibold border-b-2 transition ${
                 readerTab === t.id
                   ? "border-neutral-950 text-neutral-950 dark:border-white dark:text-white"
                   : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200"
@@ -344,7 +344,7 @@ export function QuestionBankView({
 
             {tb?.screenshotPath && (
               <div className="space-y-2.5 pt-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
                     TEXTBOOK PDF DIAGRAM · PAGE {tb.pdfPage}
                   </div>
@@ -430,7 +430,7 @@ export function QuestionBankView({
 
                 {tb?.screenshotPath && (
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
                         TEXTBOOK PDF DIAGRAM · PAGE {tb.pdfPage}
                       </div>
@@ -574,20 +574,22 @@ export function QuestionBankView({
         </div>
 
         {/* Prev / Next Question Navigation */}
-        <div className="pt-6 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+        <div className="pt-6 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between gap-3">
           <button
             onClick={() => prevQ && setActiveQuestionId(prevQ.id)}
             disabled={!prevQ}
-            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-2 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
+            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
           >
-            <ChevronLeft className="w-4 h-4" /> {prevQ ? prevQ.topic.slice(0, 32) : "Start"}
+            <ChevronLeft className="w-4 h-4 shrink-0" />
+            <span className="truncate">{prevQ ? prevQ.topic : "Start"}</span>
           </button>
           <button
             onClick={() => nextQ && setActiveQuestionId(nextQ.id)}
             disabled={!nextQ}
-            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-2 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition"
+            className="cursor-pointer disabled:opacity-30 inline-flex items-center gap-1.5 text-xs font-medium text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition max-w-[46%] min-w-0"
           >
-            {nextQ ? nextQ.topic.slice(0, 32) : "End"} <ChevronRight className="w-4 h-4" />
+            <span className="truncate">{nextQ ? nextQ.topic : "End"}</span>
+            <ChevronRight className="w-4 h-4 shrink-0" />
           </button>
         </div>
 
