@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -13,13 +13,88 @@ import {
 import { StudyChecklistItem, StudyPlanVideo } from "@/types/study";
 
 interface PlayerFrameProps {
+  subjectCode: string;
   video: StudyPlanVideo;
   initialStartSec: number;
   targetSec: number;
   qTag: string;
+  rangeLabel: string;
   targetLabel: string;
   collapsed: boolean;
   registerSeek: (fn: (sec: number) => void) => void;
+}
+
+function LocalMP4Player({
+  subjectCode,
+  initialStartSec,
+  targetSec,
+  qTag,
+  rangeLabel,
+  targetLabel,
+  collapsed,
+  registerSeek,
+}: Omit<PlayerFrameProps, "video">) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const queuedSeekRef = useRef<number | null>(initialStartSec);
+
+  const seekNow = useCallback((sec: number) => {
+    const el = videoRef.current;
+    if (!el) {
+      queuedSeekRef.current = sec;
+      return;
+    }
+    if (el.readyState >= 1) {
+      el.currentTime = sec;
+      el.play().catch(() => {});
+      queuedSeekRef.current = null;
+    } else {
+      queuedSeekRef.current = sec;
+    }
+  }, []);
+
+  useEffect(() => {
+    registerSeek(seekNow);
+  }, [registerSeek, seekNow]);
+
+  useEffect(() => {
+    seekNow(targetSec);
+  }, [targetSec, seekNow]);
+
+  const handleLoadedMetadata = () => {
+    const el = videoRef.current;
+    if (!el) return;
+    const sec = queuedSeekRef.current ?? targetSec;
+    queuedSeekRef.current = null;
+    el.currentTime = sec;
+    el.play().catch(() => {});
+  };
+
+  return (
+    <div
+      className={`border-t border-neutral-200 dark:border-neutral-800 bg-black ${
+        collapsed ? "hidden" : "block"
+      }`}
+    >
+      <div className="aspect-video w-full">
+        <video
+          key={subjectCode}
+          ref={videoRef}
+          src={`/api/local-video?subject=${encodeURIComponent(subjectCode)}`}
+          controls
+          playsInline
+          preload="metadata"
+          onLoadedMetadata={handleLoadedMetadata}
+          className="w-full h-full bg-black"
+        />
+      </div>
+      <div className="px-4 py-2 text-[11px] font-mono text-neutral-400 border-t border-neutral-900 flex flex-wrap items-center justify-between gap-2">
+        <span>
+          Local downloaded MP4 auto-sync active — {qTag} ({targetLabel})
+        </span>
+        <span>Offline Localhost · {rangeLabel}</span>
+      </div>
+    </div>
+  );
 }
 
 function SandboxedYouTubeFrame({
@@ -27,10 +102,11 @@ function SandboxedYouTubeFrame({
   initialStartSec,
   targetSec,
   qTag,
+  rangeLabel,
   targetLabel,
   collapsed,
   registerSeek,
-}: PlayerFrameProps) {
+}: Omit<PlayerFrameProps, "subjectCode">) {
   const [startParam] = useState<number>(initialStartSec);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const ytReadyRef = useRef(false);
@@ -102,6 +178,18 @@ function SandboxedYouTubeFrame({
     );
   };
 
+  if (!video.youtubeId) {
+    return (
+      <div
+        className={`border-t border-neutral-200 dark:border-neutral-800 bg-neutral-950 text-neutral-300 px-5 py-8 text-center text-xs font-mono ${
+          collapsed ? "hidden" : "block"
+        }`}
+      >
+        Local MP4 lecture stream available on localhost. Timestamp mapped: {qTag} ({targetLabel}) · {rangeLabel}.
+      </div>
+    );
+  }
+
   return (
     <div
       className={`border-t border-neutral-200 dark:border-neutral-800 bg-black ${
@@ -124,13 +212,14 @@ function SandboxedYouTubeFrame({
         <span>
           Sandboxed auto-sync active — {qTag} ({targetLabel})
         </span>
-        <span>Q1.1 – Q5.8</span>
+        <span>{rangeLabel}</span>
       </div>
     </div>
   );
 }
 
 interface Props {
+  subjectCode: string;
   video: StudyPlanVideo;
   items: StudyChecklistItem[];
   activeIdx: number;
@@ -141,6 +230,7 @@ interface Props {
 }
 
 export function SandboxedVideoBar({
+  subjectCode,
   video,
   items,
   activeIdx,
@@ -153,9 +243,38 @@ export function SandboxedVideoBar({
   const targetSec = activeItem?.videoStartSec ?? 0;
   const targetLabel = activeItem?.videoTimeLabel ?? "00:00";
   const qTag = activeItem?.label.split(":")[0] || "Video";
+  const firstTag = items[0]?.label.split(":")[0] || "Q1.1";
+  const lastTag = items[items.length - 1]?.label.split(":")[0] || "End";
+  const rangeLabel = `${firstTag} – ${lastTag}`;
 
   const [collapsed, setCollapsed] = useState<boolean>(false);
+  const [localVideoSubject, setLocalVideoSubject] = useState<string | null>(null);
   const seekFnRef = useRef<(sec: number) => void>(() => {});
+
+  useEffect(() => {
+    let cancelled = false;
+    const isLocalHost =
+      typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" ||
+        window.location.hostname === "127.0.0.1");
+    if (!isLocalHost) return;
+
+    fetch(`/api/local-video?subject=${encodeURIComponent(subjectCode)}`, { method: "HEAD" })
+      .then((res) => {
+        if (!cancelled) {
+          setLocalVideoSubject(res.ok ? subjectCode : null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setLocalVideoSubject(null);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [subjectCode]);
+
+  const useLocalVideo = localVideoSubject === subjectCode;
 
   const registerSeek = useCallback((fn: (sec: number) => void) => {
     seekFnRef.current = fn;
@@ -240,17 +359,30 @@ export function SandboxedVideoBar({
         </div>
       </div>
 
-      {isOpen && (
-        <SandboxedYouTubeFrame
-          video={video}
-          initialStartSec={targetSec}
-          targetSec={targetSec}
-          qTag={qTag}
-          targetLabel={targetLabel}
-          collapsed={collapsed}
-          registerSeek={registerSeek}
-        />
-      )}
+      {isOpen &&
+        (useLocalVideo ? (
+          <LocalMP4Player
+            subjectCode={subjectCode}
+            initialStartSec={targetSec}
+            targetSec={targetSec}
+            qTag={qTag}
+            rangeLabel={rangeLabel}
+            targetLabel={targetLabel}
+            collapsed={collapsed}
+            registerSeek={registerSeek}
+          />
+        ) : (
+          <SandboxedYouTubeFrame
+            video={video}
+            initialStartSec={targetSec}
+            targetSec={targetSec}
+            qTag={qTag}
+            rangeLabel={rangeLabel}
+            targetLabel={targetLabel}
+            collapsed={collapsed}
+            registerSeek={registerSeek}
+          />
+        ))}
     </div>
   );
 }

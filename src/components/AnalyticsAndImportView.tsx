@@ -18,6 +18,8 @@ export function AnalyticsView({ pack, progressMap, onJumpToQuestion }: Analytics
     return st === "completed" || st === "can-write";
   }).length;
   const overallPct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+  const maxPapers = Math.max(0, ...pack.questions.map((q) => q.totalPapersInDataset || 0));
+  const guaranteedCount = pack.questions.filter((q) => q.totalPapersInDataset > 0 && q.crossPaperCount === q.totalPapersInDataset).length;
 
   const weakQuestions = useMemo(() => {
     return pack.questions.filter((q) => {
@@ -67,9 +69,9 @@ export function AnalyticsView({ pack, progressMap, onJumpToQuestion }: Analytics
           <div className="text-xs text-neutral-500 mt-1">{completedCount} of {total} ready</div>
         </div>
         <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5">
-          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">4/4 GUARANTEED</div>
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">{maxPapers > 0 ? `${maxPapers}/${maxPapers} GUARANTEED` : "TOP PRIORITY"}</div>
           <div className="font-mono text-3xl font-bold mt-1">
-            {pack.questions.filter((q) => q.priority === "4-of-4").length}
+            {guaranteedCount}
           </div>
           <div className="text-xs text-neutral-500 mt-1">Seen in every exam</div>
         </div>

@@ -20,12 +20,14 @@ import {
   QuestionProgress,
   StudyChecklistItem,
   StudyStatus,
+  SubjectUiMode,
 } from "@/types/study";
 import { DiagramRenderer } from "./DiagramRenderer";
 
 interface Props {
   modules: ModuleInfo[];
   questions: QuestionItem[];
+  modelAnswerQuestions?: QuestionItem[];
   progressMap: Record<string, QuestionProgress>;
   onUpdateProgress: (questionId: string, patch: Partial<QuestionProgress>) => void;
   focusedQuestionId: string | null;
@@ -36,6 +38,7 @@ interface Props {
   videoPlaylist?: StudyChecklistItem[];
   activeVideoIdx?: number;
   onSelectVideoIdx?: (idx: number) => void;
+  uiMode?: SubjectUiMode;
 }
 
 const STATUS_LABELS: Record<StudyStatus, string> = {
@@ -50,6 +53,7 @@ const STATUS_LABELS: Record<StudyStatus, string> = {
 export function QuestionBankView({
   modules,
   questions,
+  modelAnswerQuestions = [],
   progressMap,
   onUpdateProgress,
   focusedQuestionId,
@@ -60,6 +64,7 @@ export function QuestionBankView({
   videoPlaylist,
   activeVideoIdx,
   onSelectVideoIdx,
+  uiMode,
 }: Props) {
   const [moduleFilter, setModuleFilter] = useState<number | "all">("all");
   const [priorityFilter, setPriorityFilter] = useState<PriorityTier | "all">("all");
@@ -69,10 +74,13 @@ export function QuestionBankView({
   const [readerTab, setReaderTab] = useState<"crash" | "full" | "notes">("crash");
   const [zoomedSrc, setZoomedSrc] = useState<string | null>(null);
 
+  const totalPapers = useMemo(() => Math.max(0, ...questions.map((q) => q.totalPapersInDataset || 0)), [questions]);
+
   const filtered = useMemo(() => {
     return questions.filter((q) => {
       if (moduleFilter !== "all" && q.module !== moduleFilter) return false;
-      if (priorityFilter !== "all" && q.priority !== priorityFilter) return false;
+      if (priorityFilter === "4-of-4" && !(q.totalPapersInDataset > 0 && q.crossPaperCount === q.totalPapersInDataset)) return false;
+      else if (priorityFilter !== "all" && priorityFilter !== "4-of-4" && q.priority !== priorityFilter) return false;
       if (bookmarkedOnly && !progressMap[q.id]?.bookmarked) return false;
       if (search.trim()) {
         const needle = search.toLowerCase();
@@ -83,11 +91,16 @@ export function QuestionBankView({
     });
   }, [questions, moduleFilter, priorityFilter, bookmarkedOnly, search, progressMap]);
 
+  const allLookupQuestions = useMemo(
+    () => [...questions, ...modelAnswerQuestions],
+    [questions, modelAnswerQuestions]
+  );
+
   const activeQuestion = useMemo(() => {
     const targetId = activeQuestionId || focusedQuestionId;
     if (!targetId) return null;
-    return questions.find((q) => q.id === targetId) || null;
-  }, [activeQuestionId, focusedQuestionId, questions]);
+    return allLookupQuestions.find((q) => q.id === targetId) || null;
+  }, [activeQuestionId, focusedQuestionId, allLookupQuestions]);
 
   // DISTRACTION-FREE READER VIEW (When a question is open)
   if (activeQuestion) {
@@ -109,8 +122,13 @@ export function QuestionBankView({
       ? videoPlaylist![activeVideoIdx!]
       : null;
 
+    const isModelAnswerQ = activeQuestion.id.startsWith("PDF-Q") && modelAnswerQuestions.length > 0;
     const idxInList = filtered.findIndex((q) => q.id === activeQuestion.id);
-    const listToStep = idxInList !== -1 ? filtered : questions;
+    const listToStep = isModelAnswerQ
+      ? modelAnswerQuestions
+      : idxInList !== -1
+        ? filtered
+        : questions;
     const stepIdx = listToStep.findIndex((q) => q.id === activeQuestion.id);
     const prevQ = stepIdx > 0 ? listToStep[stepIdx - 1] : null;
     const nextQ = stepIdx < listToStep.length - 1 ? listToStep[stepIdx + 1] : null;
@@ -222,7 +240,7 @@ export function QuestionBankView({
             </span>
             {tb && (
               <span className="text-neutral-950 dark:text-white font-semibold">
-                · PDF PAGE {tb.pdfPage}
+                · {tb.pdfPage.startsWith("Model Ans") ? tb.pdfPage : `PDF PAGE ${tb.pdfPage}`}
               </span>
             )}
             {activeVideoItem?.videoTimeLabel && (
@@ -246,6 +264,15 @@ export function QuestionBankView({
             )}
           </p>
 
+          {activeQuestion.crossVerificationNote && (
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 px-4 py-2.5 text-xs text-neutral-700 dark:text-neutral-300">
+              <span className="font-mono font-bold uppercase tracking-wider text-neutral-950 dark:text-white mr-2">
+                CROSS-VERIFIED:
+              </span>
+              {activeQuestion.crossVerificationNote}
+            </div>
+          )}
+
           {tb && (
             <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
@@ -256,7 +283,7 @@ export function QuestionBankView({
                 <span className="text-neutral-500 hidden sm:inline">· {tb.sectionLabel}</span>
               </div>
               <span className="px-2.5 py-0.5 rounded bg-neutral-950 text-white dark:bg-white dark:text-black font-mono text-[11px] font-bold shrink-0">
-                Page {tb.pdfPage}
+                {tb.pdfPage.startsWith("Model Ans") ? tb.pdfPage : `Page ${tb.pdfPage}`}
               </span>
             </div>
           )}
@@ -265,8 +292,8 @@ export function QuestionBankView({
         {/* Clean 3-Mode Answer Switcher */}
         <div className="flex gap-4 sm:gap-6 border-b border-neutral-200 dark:border-neutral-800 overflow-x-auto">
           {[
-            { id: "crash", label: "5h Crash Points & Diagram" },
-            { id: "full", label: "Full 10-Mark Exam Answer" },
+            { id: "crash", label: uiMode?.crashTabLabel || "5h Crash Points & Diagram" },
+            { id: "full", label: uiMode?.fullTabLabel || "Full 10-Mark Exam Answer" },
             { id: "notes", label: "My Notes & Revision" },
           ].map((t) => (
             <button
@@ -285,8 +312,17 @@ export function QuestionBankView({
 
         {/* Reader Body */}
         <div key={readerTab} className="animate-step-enter">
-        {readerTab === "crash" && (
+        {readerTab === "crash" && (() => {
+          const crashCode = activeQuestion.pdfCode ?? activeQuestion.fullAnswer.mathOrCode;
+          const crashTable = activeQuestion.pdfTable ?? activeQuestion.fullAnswer.comparisonTable;
+          return (
           <div className="space-y-6">
+            {uiMode?.crashHeaderLabel && (
+              <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+                {uiMode.crashHeaderLabel}
+              </div>
+            )}
+
             {activeQuestion.crashFormula && (
               <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 px-5 py-3.5 font-mono text-xs overflow-x-auto">
                 <span className="text-neutral-500 mr-3">KEY FORMULA</span>
@@ -294,34 +330,61 @@ export function QuestionBankView({
               </div>
             )}
 
-            <ul className="space-y-3">
-              {activeQuestion.crashBullets.map((b, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm sm:text-base leading-relaxed text-neutral-800 dark:text-neutral-200">
-                  <span className="font-mono text-xs text-neutral-400 mt-1 shrink-0">
-                    {String(i + 1).padStart(2, "0")}.
-                  </span>
-                  <span>{b}</span>
-                </li>
-              ))}
+            <ul className="space-y-3.5">
+              {activeQuestion.crashBullets.map((b, i) => {
+                const lines = b.split("\n").map((l) => l.trim()).filter(Boolean);
+                const leadLine = lines[0] || b;
+                const subLines = lines.slice(1);
+                const colonIdx = leadLine.indexOf(":");
+                const hasLead = colonIdx > 0 && colonIdx < 78;
+                return (
+                  <li key={i} className="flex items-start gap-3 text-sm sm:text-base leading-relaxed text-neutral-800 dark:text-neutral-200">
+                    <span className="font-mono text-xs text-neutral-400 mt-1 shrink-0">
+                      {String(i + 1).padStart(2, "0")}.
+                    </span>
+                    <div className="space-y-1.5 min-w-0 flex-1">
+                      <div>
+                        {hasLead ? (
+                          <>
+                            <strong className="font-semibold text-neutral-950 dark:text-white">
+                              {leadLine.slice(0, colonIdx + 1)}
+                            </strong>
+                            {leadLine.slice(colonIdx + 1)}
+                          </>
+                        ) : (
+                          leadLine
+                        )}
+                      </div>
+                      {subLines.length > 0 && (
+                        <ul className="space-y-1 pl-3.5 border-l border-neutral-300 dark:border-neutral-700 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
+                          {subLines.map((sub, j) => (
+                            <li key={j}>{sub.replace(/^[•\-]\s*/, "")}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
 
-            {activeQuestion.fullAnswer.mathOrCode && (
+            {crashCode && (
               <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-950 text-neutral-100 p-4 sm:p-5 overflow-x-auto">
                 <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-400 mb-2.5">
-                  CODE / EQUATIONS / WORKED STEPS
+                  CODE / COMMANDS / WORKED STEPS
                 </div>
                 <pre className="font-mono text-xs leading-relaxed whitespace-pre">
-                  {activeQuestion.fullAnswer.mathOrCode}
+                  {crashCode}
                 </pre>
               </div>
             )}
 
-            {activeQuestion.fullAnswer.comparisonTable && (
+            {crashTable && (
               <div className="overflow-x-auto rounded-xl border border-neutral-200 dark:border-neutral-800">
                 <table className="w-full text-xs text-left">
                   <thead className="bg-neutral-100 dark:bg-neutral-900">
                     <tr>
-                      {activeQuestion.fullAnswer.comparisonTable.headers.map((h, i) => (
+                      {crashTable.headers.map((h, i) => (
                         <th key={i} className="px-4 py-2.5 font-semibold">
                           {h}
                         </th>
@@ -329,7 +392,7 @@ export function QuestionBankView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
-                    {activeQuestion.fullAnswer.comparisonTable.rows.map((row, rIdx) => (
+                    {crashTable.rows.map((row, rIdx) => (
                       <tr key={rIdx}>
                         {row.map((cell, cIdx) => (
                           <td key={cIdx} className="px-4 py-2.5">
@@ -401,6 +464,48 @@ export function QuestionBankView({
               </div>
             )}
 
+            {activeQuestion.asciiDiagram && (
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 p-4 sm:p-5 overflow-x-auto">
+                <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 mb-2.5">
+                  PDF FLOW / ARCHITECTURE DIAGRAM
+                </div>
+                <pre className="font-mono text-xs leading-relaxed whitespace-pre text-neutral-900 dark:text-neutral-100">
+                  {activeQuestion.asciiDiagram}
+                </pre>
+              </div>
+            )}
+
+            {activeQuestion.pdfDiagrams && activeQuestion.pdfDiagrams.length > 0 && (
+              <div className="space-y-4 pt-2">
+                {activeQuestion.pdfDiagrams.map((diag, dIdx) => (
+                  <div key={dIdx} className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
+                        PDF DIAGRAM{diag.pdfPage ? ` · PAGE ${diag.pdfPage}` : ""}
+                      </div>
+                      <div className="text-xs font-mono text-neutral-500">{diag.figureLabel}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setZoomedSrc(diag.imagePath)}
+                      className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
+                      title="Click to enlarge diagram"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={diag.imagePath}
+                        alt={`${activeQuestion.topic} — ${diag.figureLabel}`}
+                        className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
+                      />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
+                        <Maximize2 className="w-3 h-3" /> Enlarge
+                      </span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {activeQuestion.diagramId && (
               <div className="space-y-2 pt-2">
                 <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-neutral-500">
@@ -410,10 +515,11 @@ export function QuestionBankView({
               </div>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {readerTab === "full" && (() => {
-          const hasVisuals = Boolean(activeQuestion.videoDiagram || tb?.screenshotPath || activeQuestion.diagramId);
+          const hasVisuals = Boolean(activeQuestion.videoDiagram || tb?.screenshotPath || (activeQuestion.pdfDiagrams && activeQuestion.pdfDiagrams.length > 0) || activeQuestion.diagramId || activeQuestion.asciiDiagram);
           return (
           <div className="space-y-6 text-sm sm:text-base leading-relaxed text-neutral-800 dark:text-neutral-200">
             <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-2">
@@ -487,6 +593,44 @@ export function QuestionBankView({
                   </div>
                 )}
 
+                {activeQuestion.asciiDiagram && (
+                  <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 p-4 sm:p-5 overflow-x-auto">
+                    <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500 mb-2.5">
+                      PDF FLOW / ARCHITECTURE DIAGRAM
+                    </div>
+                    <pre className="font-mono text-xs leading-relaxed whitespace-pre text-neutral-900 dark:text-neutral-100">
+                      {activeQuestion.asciiDiagram}
+                    </pre>
+                  </div>
+                )}
+
+                {activeQuestion.pdfDiagrams && activeQuestion.pdfDiagrams.map((diag, dIdx) => (
+                  <div key={dIdx} className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
+                        PDF DIAGRAM{diag.pdfPage ? ` · PAGE ${diag.pdfPage}` : ""}
+                      </div>
+                      <div className="text-xs font-mono text-neutral-500">{diag.figureLabel}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setZoomedSrc(diag.imagePath)}
+                      className="cursor-pointer group relative w-full rounded-xl bg-white p-3 border border-neutral-200 dark:border-neutral-800 overflow-hidden text-left"
+                      title="Click to enlarge diagram"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={diag.imagePath}
+                        alt={`${activeQuestion.topic} — ${diag.figureLabel}`}
+                        className="w-full h-auto max-h-[540px] object-contain mx-auto rounded"
+                      />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-neutral-950/85 text-white text-[10px] font-mono absolute bottom-3 right-3 opacity-85 group-hover:opacity-100 transition">
+                        <Maximize2 className="w-3 h-3" /> Enlarge
+                      </span>
+                    </button>
+                  </div>
+                ))}
+
                 {activeQuestion.diagramId && (
                   <DiagramRenderer diagramId={activeQuestion.diagramId} />
                 )}
@@ -495,7 +639,7 @@ export function QuestionBankView({
 
             <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 space-y-4">
               <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-neutral-500">
-                {hasVisuals ? "03." : "02."} CLEAR 10-MARK EXAM ANSWER (STEP-BY-STEP &amp; WRITE-READY)
+                {hasVisuals ? "03." : "02."} {uiMode?.fullHeaderLabel || "CLEAR 10-MARK EXAM ANSWER (STEP-BY-STEP & WRITE-READY)"}
               </div>
               <div className="divide-y divide-neutral-200/70 dark:divide-neutral-800/80">
                 {activeQuestion.fullAnswer.workingSteps.map((step, i) => {
@@ -736,7 +880,7 @@ export function QuestionBankView({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search LeNet, LSTM, Bandits..."
+            placeholder="Search topics, algorithms, formulas..."
             className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-black"
           />
         </div>
@@ -778,7 +922,7 @@ export function QuestionBankView({
               : "text-neutral-500 hover:text-neutral-950 dark:hover:text-white"
           }`}
         >
-          4/4 Only
+          {totalPapers > 0 ? `${totalPapers}/${totalPapers} Only` : "All Papers"}
         </button>
 
         <button
@@ -797,7 +941,7 @@ export function QuestionBankView({
       <div className="divide-y divide-neutral-200 dark:divide-neutral-800 border-b border-neutral-200 dark:border-neutral-800">
         {filtered.map((q, idx) => {
           const prog = progressMap[q.id];
-          const isFour = q.priority === "4-of-4";
+          const isFour = q.totalPapersInDataset > 0 && q.crossPaperCount === q.totalPapersInDataset;
           return (
             <button
               key={q.id}

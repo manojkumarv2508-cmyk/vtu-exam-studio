@@ -24,7 +24,7 @@ export function PastPapersView({ papers, questions, onJumpToQuestion }: Props) {
 
   return (
     <div className="space-y-8 animate-page-enter">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className={`grid grid-cols-2 ${papers.length >= 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"} gap-3`}>
         {papers.map((paper) => {
           const active = paper.id === activePaper?.id;
           return (

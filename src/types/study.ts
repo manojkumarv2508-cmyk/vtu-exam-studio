@@ -9,6 +9,7 @@ export type StudyStatus =
 export type PriorityTier = "4-of-4" | "3-of-4" | "2-of-4" | "1-of-4" | "syllabus";
 
 export type PlanId = "5h" | "12h" | "24h" | "must";
+export type SprintMode = PlanId | "modules";
 
 export type DiagramId =
   | "ml-vs-dl"
@@ -25,7 +26,37 @@ export type DiagramId =
   | "brnn"
   | "teacher-forcing"
   | "rl-loop"
-  | "bandits-ucb";
+  | "bandits-ucb"
+  | "comp-graph"
+  | "pooling-2x2"
+  | "stride-padding"
+  | "dropout-net"
+  | "recursive-tree"
+  | "seq2seq-ed"
+  | "self-driving"
+  | "learning-system"
+  | "version-space"
+  | "seq-covering"
+  | "prolog-ebg"
+  | "adaboost-flow"
+  | "random-forest"
+  | "kmeans-clusters"
+  | "vq-voronoi"
+  | "som-lattice"
+  | "mcmc-mh"
+  | "bayesian-net"
+  | "viterbi-trellis"
+  | "kalman-particle"
+  | "netsec-model"
+  | "feistel-des"
+  | "pubkey-modes"
+  | "dh-mitm"
+  | "key-lifecycle"
+  | "x509-lifecycle"
+  | "tls-handshake"
+  | "esp-modes"
+  | "stego-pipeline"
+  | "mimic-cfg";
 
 export interface PaperAppearance {
   exam: string;
@@ -60,6 +91,22 @@ export interface VideoDiagramSource {
   videoPage: string;
 }
 
+export interface PdfDiagramItem {
+  imagePath: string;
+  figureLabel: string;
+  pdfPage?: string;
+}
+
+export interface SubjectUiMode {
+  singleCompleteMode?: boolean;
+  singleCompleteLabel?: string;
+  singleCompleteSub?: string;
+  crashTabLabel?: string;
+  crashHeaderLabel?: string;
+  fullTabLabel?: string;
+  fullHeaderLabel?: string;
+}
+
 export interface QuestionItem {
   id: string;
   module: number;
@@ -75,6 +122,11 @@ export interface QuestionItem {
   diagramId?: DiagramId;
   textbookSource?: TextbookSource;
   videoDiagram?: VideoDiagramSource;
+  pdfDiagrams?: PdfDiagramItem[];
+  pdfCode?: string;
+  pdfTable?: ComparisonTableData;
+  asciiDiagram?: string;
+  crossVerificationNote?: string;
   crashBullets: string[];
   crashFormula?: string;
   fullAnswer: QuestionFullAnswer;
@@ -85,6 +137,10 @@ export interface ModuleInfo {
   title: string;
   shortTitle: string;
   textbookRef: string;
+  pdfPages?: number;
+  difficultyRank?: number;
+  difficultyLabel?: string;
+  easeReason?: string;
   topics: string[];
   mustKnowDiagrams: string[];
 }
@@ -173,7 +229,9 @@ export interface SubjectPack {
   modules: ModuleInfo[];
   papers: ExamPaper[];
   questions: QuestionItem[];
+  modelAnswerQuestions?: QuestionItem[];
   plans: Record<PlanId, StudyPlan>;
+  uiMode?: SubjectUiMode;
 }
 
 export interface QuestionProgress {

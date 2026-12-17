@@ -3,7 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Moon, Sun, X } from "lucide-react";
 import { BAI701_PACK } from "@/data/bai701";
-import { MockExamAttempt, PlanId, QuestionProgress, SubjectPack } from "@/types/study";
+import { BAI702_PACK } from "@/data/bai702";
+import { BAD703_PACK } from "@/data/bad703";
+import { BCS714D_PACK } from "@/data/bcs714d";
+import { MockExamAttempt, QuestionProgress, SprintMode, SubjectPack } from "@/types/study";
 import { StudyTimerCenterpiece } from "./StudyTimerCenterpiece";
 import { QuestionBankView } from "./QuestionBankView";
 import { PastPapersView } from "./PastPapersView";
@@ -14,14 +17,14 @@ import { SandboxedVideoBar } from "./SandboxedVideoBar";
 type NavTab = "sprint" | "questions" | "exam" | "manage";
 
 export function VtuExamStudio() {
-  const [subjects, setSubjects] = useState<SubjectPack[]>([BAI701_PACK]);
+  const [subjects, setSubjects] = useState<SubjectPack[]>([BAI701_PACK, BAI702_PACK, BAD703_PACK, BCS714D_PACK]);
   const [activeCode, setActiveCode] = useState<string>("BAI701");
   const [activeTab, setActiveTab] = useState<NavTab>("sprint");
   const [examSubTab, setExamSubTab] = useState<"mock" | "papers">("mock");
   const [manageSubTab, setManageSubTab] = useState<"progress" | "import">("progress");
   const [questionReturnTab, setQuestionReturnTab] = useState<"sprint" | "questions">("questions");
 
-  const [activePlanId, setActivePlanId] = useState<PlanId>("5h");
+  const [activePlanId, setActivePlanId] = useState<SprintMode>("5h");
   const [darkMode, setDarkMode] = useState<boolean>(true);
   const [warRoomFocus, setWarRoomFocus] = useState<boolean>(false);
 
@@ -45,7 +48,8 @@ export function VtuExamStudio() {
         if (savedPacks) {
           const parsed = JSON.parse(savedPacks) as SubjectPack[];
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setSubjects([BAI701_PACK, ...parsed]);
+            const builtInCodes = new Set(["BAI701", "BAI702", "BAD703", "BCS714D"]);
+            setSubjects([BAI701_PACK, BAI702_PACK, BAD703_PACK, BCS714D_PACK, ...parsed.filter((s) => !builtInCodes.has(s.code))]);
           }
         }
 
@@ -87,7 +91,7 @@ export function VtuExamStudio() {
   const mustChecklist = activePack.plans.must?.checklist || [];
   const mustVideo = activePack.plans.must?.video;
 
-  const handleChangePlan = (nextPlan: PlanId) => {
+  const handleChangePlan = (nextPlan: SprintMode) => {
     setActivePlanId(nextPlan);
     if (nextPlan !== "must") {
       setVideoOpen(false);
@@ -123,7 +127,7 @@ export function VtuExamStudio() {
     });
   };
 
-  const toggleChecklist = (planId: PlanId, itemId: string) => {
+  const toggleChecklist = (planId: SprintMode, itemId: string) => {
     const key = `${planId}:${itemId}`;
     setChecklistBySubject((prev) => {
       const subj = prev[activePack.code] || {};
@@ -190,7 +194,7 @@ export function VtuExamStudio() {
     setSubjects((prev) => {
       const filtered = prev.filter((s) => s.code !== pack.code);
       const next = [...filtered, pack];
-      const customOnly = next.filter((s) => s.code !== "BAI701");
+      const customOnly = next.filter((s) => s.code !== "BAI701" && s.code !== "BAI702" && s.code !== "BAD703" && s.code !== "BCS714D");
       window.localStorage.setItem("vtu_imported_packs", JSON.stringify(customOnly));
       return next;
     });
@@ -224,15 +228,14 @@ export function VtuExamStudio() {
                 value={activeCode}
                 onChange={(e) => {
                   const nextCode = e.target.value;
-                  if (nextCode === "__PROMO_BAI702__") {
-                    setPromoPackModal("BAI702");
-                    return;
-                  }
                   if (nextCode === "__PROMO_BAI703_ALL__") {
                     setPromoPackModal("BAI703-ALL-SUB");
                     return;
                   }
                   setActiveCode(nextCode);
+                  setFocusedQuestionId(null);
+                  setMustVideoIdx(0);
+                  setVideoOpen(false);
                 }}
                 aria-label="Select subject"
                 className="cursor-pointer bg-transparent font-mono text-xs font-bold tracking-wider uppercase pr-1.5 py-1 rounded hover:bg-neutral-100 dark:hover:bg-neutral-900 w-[88px] sm:w-auto max-w-[100px] sm:max-w-[140px] truncate shrink-0"
@@ -242,9 +245,6 @@ export function VtuExamStudio() {
                     {s.code}
                   </option>
                 ))}
-                <option value="__PROMO_BAI702__" className="bg-white dark:bg-black text-neutral-950 dark:text-white">
-                  BAI702 — ₹99 (99 Rupee)
-                </option>
                 <option value="__PROMO_BAI703_ALL__" className="bg-white dark:bg-black text-neutral-950 dark:text-white">
                   BAI703-ALL-SUB — ₹199 (199 Rupee)
                 </option>
@@ -303,6 +303,7 @@ export function VtuExamStudio() {
                   Boolean(focusedQuestionId) &&
                   (videoOpen || (questionReturnTab === "sprint" && activePlanId === "must")))) && (
                 <SandboxedVideoBar
+                  subjectCode={activePack.code}
                   video={mustVideo}
                   items={mustChecklist}
                   activeIdx={mustVideoIdx}
@@ -318,6 +319,9 @@ export function VtuExamStudio() {
                 <StudyTimerCenterpiece
                   subjectCode={activePack.code}
                   plans={activePack.plans}
+                  modules={activePack.modules}
+                  questions={activePack.questions}
+                  papers={activePack.papers}
                   activePlanId={activePlanId}
                   onChangePlan={handleChangePlan}
                   checklistState={currentChecklist}
@@ -327,6 +331,7 @@ export function VtuExamStudio() {
                   onJumpToVideoTime={handleJumpToVideoTime}
                   warRoomFocus={warRoomFocus}
                   onToggleWarRoomFocus={() => setWarRoomFocus((w) => !w)}
+                  uiMode={activePack.uiMode}
                 />
               </div>
             )}
@@ -351,6 +356,7 @@ export function VtuExamStudio() {
                   videoPlaylist={activePlanId === "must" ? mustChecklist : undefined}
                   activeVideoIdx={activePlanId === "must" ? mustVideoIdx : undefined}
                   onSelectVideoIdx={handleSelectVideoIdx}
+                  uiMode={activePack.uiMode}
                 />
               </div>
             )}
@@ -507,14 +513,14 @@ export function VtuExamStudio() {
 
             <div className="flex items-center justify-between pt-2 border-t border-neutral-800">
               <span className="text-xs font-mono text-neutral-400">
-                Currently studying free: BAI701
+                Currently studying free: BAI701, BAI702, BAD703 & BCS714D
               </span>
               <button
                 type="button"
                 onClick={() => setPromoPackModal(null)}
                 className="cursor-pointer px-4 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-neutral-200 transition"
               >
-                Back to BAI701
+                Back to Study
               </button>
             </div>
           </div>

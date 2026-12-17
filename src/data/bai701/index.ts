@@ -3,6 +3,7 @@ import { BAI701_MODULES, BAI701_PLANS } from "./plans";
 import { BAI701_PAPERS } from "./papers";
 import { M1_M2_QUESTIONS } from "./questions-m1-m2";
 import { M3_M5_QUESTIONS } from "./questions-m3-m5";
+import { MODEL_ANSWERS_50 } from "./model-answers-50";
 
 export const BAI701_PACK: SubjectPack = {
   code: "BAI701",
@@ -20,6 +21,7 @@ export const BAI701_PACK: SubjectPack = {
     "BAI701-module-4-textbook (1).pdf — Chapter 3 (Training CNNs, Optimizers, LeNet/AlexNet, 30 pages)",
     "BAI701-module-5-textbook (1).pdf — Chapter 10 (Sequence Modeling: RNN, LSTM, GRU, BRNN, 32 pages)",
     "BAI701-dec-2025-jan-2026.pdf — Chapter 9 (Deep Reinforcement Learning, Bandits, Case Studies, 25 pages)",
+    "BAI701_Deep_Learning_Model_Answers.pdf — 50 verbatim VTU Model Answer questions (Q1–Q50, 44 pages) cross-verified against all 5 textbooks & 4 PYQs",
   ],
   examPattern: {
     maxMarks: 100,
@@ -29,6 +31,7 @@ export const BAI701_PACK: SubjectPack = {
   modules: BAI701_MODULES,
   papers: BAI701_PAPERS,
   questions: [...M1_M2_QUESTIONS, ...M3_M5_QUESTIONS],
+  modelAnswerQuestions: MODEL_ANSWERS_50,
   plans: BAI701_PLANS,
 };
 
