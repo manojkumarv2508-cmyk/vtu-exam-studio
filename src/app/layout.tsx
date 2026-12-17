@@ -3,9 +3,9 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "BAI701 — VTU Exam Prep System",
+  title: "Karvish — VTU Exam Studio (BAI701 · BAI702 · BAD703 · BCS714D)",
   description:
-    "Focused black-and-white VTU exam study system: 5h/12h/24h sprints, 4-paper verified PYQ answers & diagrams, and 100-mark mock exam.",
+    "Karvish VTU 7th Sem Exam Studio: choose BAI701, BAI702, BAD703, or BCS714D with verified PYQ answers, diagrams, and exam workspaces.",
 };
 
 export default function RootLayout({

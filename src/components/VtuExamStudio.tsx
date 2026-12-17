@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Moon, Sun, X } from "lucide-react";
+import { ArrowRight, Moon, Sun, X } from "lucide-react";
 import { BAI701_PACK } from "@/data/bai701";
 import { BAI702_PACK } from "@/data/bai702";
 import { BAD703_PACK } from "@/data/bad703";
@@ -18,6 +18,7 @@ type NavTab = "sprint" | "questions" | "exam" | "manage";
 
 export function VtuExamStudio() {
   const [subjects, setSubjects] = useState<SubjectPack[]>([BAI701_PACK, BAI702_PACK, BAD703_PACK, BCS714D_PACK]);
+  const [showSubjectLanding, setShowSubjectLanding] = useState<boolean>(true);
   const [activeCode, setActiveCode] = useState<string>("BAI701");
   const [activeTab, setActiveTab] = useState<NavTab>("sprint");
   const [examSubTab, setExamSubTab] = useState<"mock" | "papers">("mock");
@@ -199,8 +200,129 @@ export function VtuExamStudio() {
       return next;
     });
     setActiveCode(pack.code);
+    setShowSubjectLanding(false);
     setActiveTab("sprint");
   };
+
+  if (showSubjectLanding) {
+    return (
+      <div className="min-h-screen bg-white dark:bg-black text-neutral-950 dark:text-neutral-50 flex flex-col">
+        <header className="border-b border-neutral-200 dark:border-neutral-900">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/karvish-logo.jpg"
+                alt="Karvish logo"
+                className="h-8 w-8 rounded-lg object-cover border border-neutral-200 dark:border-neutral-800 bg-black"
+              />
+              <span className="font-mono text-xs font-bold tracking-[0.2em] uppercase">
+                KARVISH · VTU EXAM STUDIO
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDarkMode((d) => !d)}
+              className="cursor-pointer p-2 rounded-full text-neutral-500 hover:text-neutral-950 dark:hover:text-white transition-transform duration-200 hover:rotate-12 active:scale-90"
+              title="Toggle Black / White theme"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-10 sm:py-16 flex flex-col justify-center space-y-10 animate-page-enter">
+          <div className="flex flex-col items-center text-center space-y-5">
+            <div className="rounded-2xl bg-black border border-neutral-200 dark:border-neutral-800 p-2 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/karvish-logo.jpg"
+                alt="Karvish — Build Systems That Scale"
+                className="h-24 w-24 sm:h-28 sm:w-28 object-cover rounded-xl"
+              />
+            </div>
+
+            <div className="space-y-2.5 max-w-xl">
+              <div className="text-[11px] font-mono uppercase tracking-[0.24em] text-neutral-500">
+                VTU 7TH SEMESTER · 2022 SCHEME (CBCS)
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]">
+                Choose your subject.
+              </h1>
+              <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                Pick a subject below to launch its study workspace, verified question bank, PDF diagrams, and exam simulator.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {subjects.map((subj, idx) => {
+              const subjChecklist = checklistBySubject[subj.code] || {};
+              const completedCount = subj.uiMode?.singleCompleteMode
+                ? subj.questions.filter((q) => Boolean(subjChecklist[`modules:${q.id}`])).length
+                : Object.values(subjChecklist).filter(Boolean).length;
+              const isSingleMode = Boolean(subj.uiMode?.singleCompleteMode);
+
+              return (
+                <button
+                  key={subj.code}
+                  type="button"
+                  onClick={() => {
+                    setActiveCode(subj.code);
+                    setFocusedQuestionId(null);
+                    setMustVideoIdx(0);
+                    setVideoOpen(false);
+                    setActiveTab("sprint");
+                    setShowSubjectLanding(false);
+                    if (typeof window !== "undefined") {
+                      window.scrollTo({ top: 0, behavior: "instant" });
+                    }
+                  }}
+                  style={{ "--stagger": Math.min(idx, 8) } as React.CSSProperties}
+                  className="cursor-pointer group rounded-2xl border border-neutral-200 dark:border-neutral-800 hover:border-neutral-950 dark:hover:border-white bg-white dark:bg-black p-5 sm:p-6 text-left flex flex-col justify-between gap-5 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.99] animate-stagger"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold tracking-wider uppercase px-2.5 py-0.5 rounded bg-neutral-950 text-white dark:bg-white dark:text-black">
+                        {subj.code}
+                      </span>
+                      <span className="font-mono text-[11px] text-neutral-500">
+                        {subj.modules.length} Modules · {subj.questions.length} Qs
+                        {subj.papers.length > 0 ? ` · ${subj.papers.length} Papers` : ""}
+                      </span>
+                    </div>
+
+                    <h2 className="text-lg sm:text-xl font-bold tracking-tight text-neutral-950 dark:text-white leading-snug">
+                      {subj.title}
+                    </h2>
+
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                      {isSingleMode
+                        ? `${subj.uiMode?.singleCompleteLabel || "Complete this, you're good to go"} · ${subj.uiMode?.crashTabLabel || "Understand This"} & ${subj.uiMode?.fullTabLabel || "Complete Info"}`
+                        : "5h · 12h · 24h · Must Complete · Module Wise"}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-3 border-t border-neutral-200/80 dark:border-neutral-900 text-xs font-mono">
+                    <span className="text-neutral-500">
+                      {completedCount > 0 ? `${completedCount} checked` : subj.scheme}
+                    </span>
+                    <span className="inline-flex items-center gap-1 font-semibold text-neutral-950 dark:text-white group-hover:translate-x-1 transition-transform">
+                      Open Subject <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </main>
+
+        <footer className="border-t border-neutral-200 dark:border-neutral-900 py-4 text-center text-[11px] font-mono text-neutral-500">
+          KARVISH · BUILD SYSTEMS THAT SCALE
+        </footer>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white dark:bg-black text-neutral-950 dark:text-neutral-50">
@@ -212,9 +334,10 @@ export function VtuExamStudio() {
                 type="button"
                 onClick={() => {
                   setFocusedQuestionId(null);
-                  setActiveTab("sprint");
+                  setVideoOpen(false);
+                  setShowSubjectLanding(true);
                 }}
-                title="Karvish — Build Systems That Scale"
+                title="All Subjects — Karvish"
                 className="cursor-pointer shrink-0 rounded-lg bg-black border border-neutral-200 dark:border-neutral-800 overflow-hidden p-0.5 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -249,6 +372,17 @@ export function VtuExamStudio() {
                   BAI703-ALL-SUB — ₹199 (199 Rupee)
                 </option>
               </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setFocusedQuestionId(null);
+                  setVideoOpen(false);
+                  setShowSubjectLanding(true);
+                }}
+                className="cursor-pointer hidden sm:inline-flex items-center px-2 py-0.5 rounded border border-neutral-200 dark:border-neutral-800 text-[11px] font-mono text-neutral-500 hover:text-neutral-950 dark:hover:text-white hover:border-neutral-400 dark:hover:border-neutral-600 transition shrink-0"
+              >
+                All Subjects
+              </button>
               <span className="hidden lg:inline text-xs text-neutral-500 truncate">
                 {activePack.title}
               </span>
